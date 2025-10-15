@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 // --- SVG Icon Components ---
@@ -17,7 +18,7 @@ export default function SidebarContent({navigation, user, onClose }) {
     return (
         <div className="flex grow flex-col gap-y-5 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-slate-900 px-6 pb-4 ring-1 ring-white/10">
             <div className="flex h-16 shrink-0 items-center justify-between">
-                <h1 className="text-2xl font-bold text-white">ReMusic</h1>
+                <h1 className="text-2xl font-bold text-white">Kemenag</h1>
                 <button
                     type="button"
                     className="-m-2.5 p-2.5 text-gray-400 hover:text-white lg:hidden"
@@ -28,11 +29,11 @@ export default function SidebarContent({navigation, user, onClose }) {
             </div>
             {/* Profile Section */}
             <div className="flex flex-col items-center gap-y-3 text-center">
-                <img className="h-24 w-24 rounded-full bg-gray-800 object-cover ring-2 ring-slate-700" src={user?.photoURL || "https://i.pinimg.com/736x/f7/5c/b4/f75cb4ad9e644fa76c199b94c7c5877e.jpg"} alt="User profile" />
+                <img className="h-24 w-24 rounded-full bg-gray-800 object-cover ring-2 ring-slate-700" src={user?.photoURL} alt="User profile" />
                 <div>
-                    <p className="font-semibold text-white">{user?.displayName || "Unknown user"}</p>
+                    <p className="font-semibold text-white">{user?.name || "Unknown user"}</p>
                     <p className="text-sm text-gray-400">{user?.email ||  "unknown email"}</p>
-                    <p className="mt-2 text-xs font-medium bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-full inline-block">{user.role || "owner"}</p>
+                    <p className="mt-2 text-xs font-medium bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-full inline-block">{user?.role || "unknown role"}</p>
                 </div>
             </div>
             <nav className="flex flex-1 flex-col mt-4">
@@ -43,7 +44,7 @@ export default function SidebarContent({navigation, user, onClose }) {
                                 const isActive = pathname === item.href;
                                 return (
                                     <li key={item.name}>
-                                        <a
+                                        <Link
                                             href={item.href}
                                             className={classNames(
                                                 isActive
@@ -54,7 +55,7 @@ export default function SidebarContent({navigation, user, onClose }) {
                                         >
                                             <item.icon className="h-6 w-6 shrink-0" aria-hidden="true" />
                                             {item.name}
-                                        </a>
+                                        </Link>
                                     </li>
                                 );
                             })}

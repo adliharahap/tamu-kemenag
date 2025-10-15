@@ -2,153 +2,129 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { useSelector, useDispatch } from 'react-redux';
+// import { logoutAction } from '../path/to/your/authSlice';
+
+// --- Komponen Ikon (Heroicons) ---
+const DashboardIcon = (props) => (
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" {...props}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+  </svg>
+);
+
+const SignOutIcon = (props) => (
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" {...props}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
+  </svg>
+);
 
 const MenuGuest = () => {
-  const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [isProfileOpen, setProfileOpen] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(true);
+  const [isMenuOpen, setMenuOpen] = useState(false);
+  const { user, loading } = useSelector((state) => state.auth);
+  // const dispatch = useDispatch();
 
-  const user = {
-    name: 'Pegawai Kemenag',
-    email: 'pegawai@kemenag.go.id',
-    imageUrl: 'https://placehold.co/150x150/22c55e/FFFFFF?text=P',
-  };
+  const menuRef = useRef(null);
+  const isLoggedIn = !loading && user;
 
-  const profileMenuRef = useRef(null);
-
-  // Effect untuk menutup dropdown profil saat klik di luar area
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target)) {
-        setProfileOpen(false);
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
+        setMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const toggleMobileMenu = () => setMobileMenuOpen(!isMobileMenuOpen);
-  const toggleProfileMenu = () => setProfileOpen(!isProfileOpen);
+  const toggleMenu = () => setMenuOpen(!isMenuOpen);
+
+  const handleSignOut = () => {
+    // dispatch(logoutAction());
+    setMenuOpen(false);
+    console.log("Signing out...");
+  };
 
   return (
-    <nav className=" fixed w-full z-20 top-0 start-0">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-20">
-          {/* Logo dan Brand */}
+    <nav className="fixed w-full z-20 top-0 start-0 bg-white/80 md:bg-transparent">
+      <div className="w-full px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16">
+          
+          {/* Kiri: Logo */}
           <div className="flex-shrink-0">
-            <Link href="https://kemenagkotamedan.com" className="flex items-center space-x-3">
+            <Link href="https://kemenagkotamedan.com" className="flex items-center">
               <img
                 src="/Logo-Web.png"
                 alt="Logo Kemenag"
-                className="h-[3rem] w-auto"
+                className="h-10 w-auto"
                 onError={(e) => { e.target.onerror = null; e.target.src='https://placehold.co/200x50/FFFFFF/000000?text=Logo'; }}
               />
             </Link>
           </div>
-          {/* Bagian Kanan: Tombol Login atau Profil User */}
-          <div className="hidden md:block">
+
+          {/* Kanan: Hamburger Menu */}
+          <div className="flex items-center">
             {isLoggedIn ? (
-              <div className="ml-4 relative" ref={profileMenuRef}>
-                <div>
-                  <button onClick={toggleProfileMenu} className="max-w-xs bg-gray-800 rounded-full flex items-center text-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-white">
-                    <span className="sr-only">Buka menu user</span>
-                    <img
-                      className="h-10 w-10 rounded-full"
-                      src={user.imageUrl}
-                      alt="Foto Profil"
-                    />
-                  </button>
-                </div>
-                {isProfileOpen && (
-                  <div className="origin-top-right absolute right-0 mt-2 w-64 rounded-md shadow-lg py-1 bg-white ring-1 ring-black ring-opacity-5 focus:outline-none">
-                    <div className="px-4 py-3">
-                      <p className="text-sm font-semibold text-gray-900">{user.name}</p>
-                      <p className="text-sm text-gray-500 truncate">{user.email}</p>
+              <div className="relative" ref={menuRef}>
+                {/* Tombol Pemicu Dropdown (Hamburger dengan Animasi) */}
+                <button 
+                  onClick={toggleMenu} 
+                  className="relative h-10 w-10 flex items-center justify-center rounded-full focus:outline-none cursor-pointer hover:scale-110 duration-300 transition-all"
+                  aria-expanded={isMenuOpen}
+                  aria-label="Buka menu"
+                >
+                  <div className="space-y-1.5">
+                    <span className={`block h-0.5 w-6 bg-gray-900 rounded-full transition-transform duration-300 ease-in-out ${isMenuOpen ? 'rotate-45 translate-y-2' : ''}`}></span>
+                    <span className={`block h-0.5 w-6 bg-gray-900 rounded-full transition-opacity duration-300 ease-in-out ${isMenuOpen ? 'opacity-0' : ''}`}></span>
+                    <span className={`block h-0.5 w-6 bg-gray-900 rounded-full transition-transform duration-300 ease-in-out ${isMenuOpen ? '-rotate-45 -translate-y-2' : ''}`}></span>
+                  </div>
+                </button>
+                
+                {/* Konten Dropdown */}
+                {isMenuOpen && (
+                  <div className="origin-top-right absolute right-0 mt-2 w-64 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5">
+                    {/* Header Info Profil */}
+                    <div className="flex items-center gap-4 px-4 py-3">
+                      <img
+                        className="h-12 w-12 rounded-full object-cover flex-shrink-0"
+                        src={user?.photoURL || 'https://placehold.co/48x48/E2E8F0/4A5568?text=U'}
+                        alt="Foto Profil"
+                      />
+                      {/* FIX: Tambahkan flex-1 dan min-w-0 agar truncate berfungsi */}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-semibold text-gray-900 truncate">{user?.name || 'Nama Pengguna Sangat Panjang Sekali'}</p>
+                        <p className="text-sm text-gray-500 truncate">{user?.email || 'emailpenggunayangpanjangsekali@example.com'}</p>
+                      </div>
                     </div>
+                    
                     <div className="border-t border-gray-100"></div>
-                    <Link href="/admin" onClick={() => setProfileOpen(false)} className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                      Go to Dashboard
-                    </Link>
-                    <div className="border-t border-gray-100"></div>
-                    <button
-                      onClick={() => { setIsLoggedIn(false); setProfileOpen(false); }}
-                      className="w-full text-left block px-4 py-2 text-sm text-red-600 hover:bg-red-50"
-                    >
-                      Sign Out
-                    </button>
+
+                    {/* Menu Item */}
+                    <div className="py-1">
+                      <Link 
+                        href="/admin" 
+                        onClick={() => setMenuOpen(false)} 
+                        className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                      >
+                        <DashboardIcon className="h-5 w-5 text-gray-500" />
+                        <span>Go to Dashboard</span>
+                      </Link>
+                      <button
+                        onClick={handleSignOut}
+                        className="w-full flex items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+                      >
+                        <SignOutIcon className="h-5 w-5" />
+                        <span>Sign Out</span>
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
             ) : (
-              <></>
+              <Link href="/login" className="text-sm font-medium text-gray-700 hover:text-emerald-600">
+                Sign In
+              </Link>
             )}
           </div>
-
-          {/* Tombol Hamburger Menu (Mobile) dengan Animasi */}
-          <div className="-mr-2 flex md:hidden">
-            <button
-              onClick={toggleMobileMenu}
-              className="inline-flex items-center justify-center p-2 rounded-md text-gray-600 focus:outline-none"
-              aria-controls="mobile-menu"
-              aria-expanded={isMobileMenuOpen}
-            >
-              <span className="sr-only">Buka menu utama</span>
-              <div className="w-6 h-4 flex flex-col justify-between items-center relative cursor-pointer">
-                <span
-                  className={`block h-0.5 w-full bg-gray-600 transform transition duration-300 ease-in-out ${isMobileMenuOpen ? 'rotate-45 translate-y-[3px]' : ''}`}
-                ></span>
-                <span
-                  className={`block h-0.5 w-full bg-gray-600 transition-opacity duration-300 ease-in-out ${isMobileMenuOpen ? 'opacity-0' : 'opacity-100'}`}
-                ></span>
-                <span
-                  className={`block h-0.5 w-full bg-gray-600 transform transition duration-300 ease-in-out ${isMobileMenuOpen ? '-rotate-45 -translate-y-[11px]' : ''}`}
-                ></span>
-              </div>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Konten Menu Mobile dengan Animasi Slide-Down */}
-      <div
-        className={`md:hidden transition-all duration-500 ease-in-out overflow-hidden ${isMobileMenuOpen ? 'max-h-screen' : 'max-h-0'}`}
-        id="mobile-menu"
-      >
-        <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
-          <Link href="/" onClick={toggleMobileMenu} className="text-gray-600 hover:bg-gray-100 block px-3 py-2 rounded-md text-base font-medium">Beranda</Link>
-          <Link href="/layanan" onClick={toggleMobileMenu} className="text-gray-600 hover:bg-gray-100 block px-3 py-2 rounded-md text-base font-medium">Layanan</Link>
-          <Link href="/kontak" onClick={toggleMobileMenu} className="text-gray-600 hover:bg-gray-100 block px-3 py-2 rounded-md text-base font-medium">Kontak</Link>
-        </div>
-
-        {/* Bagian Profil di Menu Mobile */}
-        <div className="pt-4 pb-3 border-t border-gray-200">
-          {isLoggedIn ? (
-            <div>
-              <div className="flex items-center px-5">
-                <div className="flex-shrink-0">
-                  <img className="h-10 w-10 rounded-full" src={user.imageUrl} alt="Foto Profil" />
-                </div>
-                <div className="ml-3">
-                  <div className="text-base font-medium text-gray-800">{user.name}</div>
-                  <div className="text-sm font-medium text-gray-500">{user.email}</div>
-                </div>
-              </div>
-              <div className="mt-3 px-2 space-y-1">
-                <Link href="/profil" onClick={toggleMobileMenu} className="block px-3 py-2 rounded-md text-base font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100">Profil Saya</Link>
-                <button onClick={() => { setIsLoggedIn(false); toggleMobileMenu(); }} className="w-full text-left block px-3 py-2 rounded-md text-base font-medium text-red-600 hover:text-white hover:bg-red-600">
-                  Sign Out
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="px-2">
-              <button onClick={() => { setIsLoggedIn(true); toggleMobileMenu(); }} className="w-full text-center px-4 py-2 rounded-md text-sm font-medium text-white bg-green-600 hover:bg-green-700">
-                Sign In
-              </button>
-            </div>
-          )}
         </div>
       </div>
     </nav>

@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import AnimatedText from '../../components/AnimatedText';
 import GuestForm from '../../components/GuestForm';
 import MenuGuest from '../../components/MenuGuest';
+import SuccessModal from '../../components/SuccessModal';
 
 export default function GuestPage() {
 
@@ -11,8 +12,21 @@ export default function GuestPage() {
     'https://streetviewpixels-pa.googleapis.com/v1/thumbnail?cb_client=maps_sv.tactile&w=900&h=600&pitch=-3.538161937591795&panoid=yir4b8Uukd_jtsGAKBN1pQ&yaw=323.0178395330754',
     'https://images.unsplash.com/photo-1619252584172-a83a949b6efd?q=80&w=774&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
   ];
-
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [submittedGuestName, setSubmittedGuestName] = useState('');
+
+  // Fungsi untuk menangani saat form sukses
+  const handleFormSuccess = (guestName) => {
+    setSubmittedGuestName(guestName);
+    setIsModalOpen(true);
+  };
+
+  // Fungsi untuk menutup modal
+  const handleCloseModal = useCallback(() => {
+    setIsModalOpen(false);
+    setSubmittedGuestName('');
+  }, []);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -24,6 +38,11 @@ export default function GuestPage() {
 
   return (
     <>
+      <SuccessModal 
+        isOpen={isModalOpen}
+        name={submittedGuestName}
+        onClose={handleCloseModal}
+      />
       <style jsx global>{`
         @keyframes slide-in-right {
           from { transform: translateX(100%); opacity: 0; }
@@ -71,7 +90,7 @@ export default function GuestPage() {
           </div>
           <div className="w-full lg:w-1/2 flex flex-col items-center justify-center p-4 sm:p-6 lg:p-12">
             <div className="w-full max-w-md animate-slide-in-right">
-              <GuestForm />
+              <GuestForm onFormSuccess={handleFormSuccess} />
             </div>
           </div>
         </div>

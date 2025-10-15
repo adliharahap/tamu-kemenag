@@ -1,177 +1,314 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { collection, getDocs, doc, deleteDoc, updateDoc } from 'firebase/firestore';
+import { db } from '../../../../utils/firebase'; // Pastikan path ini benar
 
-// --- Icon Components (Self-contained SVGs) ---
-const SearchIcon = ({ className }) => (
-    <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-    </svg>
-);
+// Import components & Icons
+import { DeleteIcon, FilterIcon, PrintIcon, SearchIcon } from '../../../../components/Icons';
+import Pagination from '../../../../components/Pagination';
+import GuestTable from '../../../../components/GuestTable';
+import FilterPanel from '../../../../components/FilterPanel';
+import LoadingScreen from '@/app/LoadingPage'; // Pastikan path ini benar
+import { DeleteGuestModal } from './components/DeleteGuestModal';
+import { EditGuestModal } from './components/EditGuestModal';
+import { useSelector } from 'react-redux';
 
-const EditIcon = ({ className }) => (
-    <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
-    </svg>
-);
-
-const DeleteIcon = ({ className }) => (
-    <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line>
-    </svg>
-);
-
-const ChevronLeftIcon = ({ className }) => (
-    <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <polyline points="15 18 9 12 15 6"></polyline>
-    </svg>
-);
-
-const ChevronRightIcon = ({ className }) => (
-    <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <polyline points="9 18 15 12 9 6"></polyline>
-    </svg>
-);
-
-const FilterIcon = ({ className }) => (
-    <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
-    </svg>
-);
-
-const PrintIcon = ({ className }) => (
-    <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect>
-    </svg>
-);
-
-
-// --- Mock Data ---
-const mockGuests = [
-    { id: 1, indeks_harian: 1, tanggal: "2025-10-27", jam: "09:15:00", nama_tamu: "Budi Santoso", no_hp: "081234567890", instansi: "Universitas Negeri Medan", keperluan: "Mengurus surat rekomendasi untuk penelitian.", diinput_oleh: "Wd8x...zY2" },
-    { id: 2, indeks_harian: 2, tanggal: "2025-10-27", jam: "09:45:00", nama_tamu: "Citra Lestari", no_hp: "081234567891", instansi: "PT. Maju Jaya", keperluan: "Konsultasi perizinan bangunan.", diinput_oleh: "aB1c...dE3" },
-    { id: 3, indeks_harian: 3, tanggal: "2025-10-27", jam: "10:30:00", nama_tamu: "Doni Firmansyah", no_hp: "081234567892", instansi: "Pribadi", keperluan: "Legalitas wakaf.", diinput_oleh: "Wd8x...zY2" },
-    { id: 4, indeks_harian: 1, tanggal: "2025-10-26", jam: "14:00:00", nama_tamu: "Eka Putri", no_hp: "081234567893", instansi: "MAN 2 Medan", keperluan: "Penyerahan proposal kegiatan.", diinput_oleh: "aB1c...dE3" },
-    { id: 5, indeks_harian: 2, tanggal: "2025-10-26", jam: "15:10:00", nama_tamu: "Fajar Nugraha", no_hp: "081234567894", instansi: "KUA Medan Timur", keperluan: "Koordinasi data pernikahan.", diinput_oleh: "Wd8x...zY2" },
-];
-
-// --- Helper Functions ---
-const formatDate = (dateString) => {
-    if (!dateString) return '';
-    const date = new Date(dateString);
-    // Adjust for timezone offset to prevent date shifting
-    const userTimezoneOffset = date.getTimezoneOffset() * 60000;
-    const adjustedDate = new Date(date.getTime() + userTimezoneOffset);
-
-    const options = { year: 'numeric', month: 'long', day: 'numeric' };
-    return adjustedDate.toLocaleDateString('id-ID', options);
-};
-
-// --- Main Component ---
+// --- MAIN COMPONENT ---
 export default function GuestBookPage() {
-    const [guests] = useState(mockGuests);
+    // --- STATE MANAGEMENT ---
+    const [allGuests, setAllGuests] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
     const [currentDate, setCurrentDate] = useState('');
-    const [currentPage, setCurrentPage] = useState(1);
-    const guestsPerPage = 5;
-    
-    const [isFilterVisible, setIsFilterVisible] = useState(false);
-    const [appliedFilters, setAppliedFilters] = useState(null);
-    
-    // State for filter inputs
+    const [selectedGuests, setSelectedGuests] = useState([]);
+    const { user } = useSelector((state) => state.auth); 
+
+    // --- Filter and Search State ---
     const [filterSearch, setFilterSearch] = useState("");
+    const [isFilterVisible, setIsFilterVisible] = useState(false);
     const [filterStartDate, setFilterStartDate] = useState("");
     const [filterEndDate, setFilterEndDate] = useState("");
     const [filterMonth, setFilterMonth] = useState("");
     const [filterYear, setFilterYear] = useState("");
+    const [activeFilters, setActiveFilters] = useState(null);
+    const [filterMessage, setFilterMessage] = useState("");
 
+    // --- Pagination State ---
+    const [currentPage, setCurrentPage] = useState(1);
+    const guestsPerPage = 100;
+
+    // --- DATA FETCHING ---
+    const fetchAllGuestData = async () => {
+        setIsLoading(true);
+        try {
+            const querySnapshot = await getDocs(collection(db, "tamu"));
+            const guestsData = querySnapshot.docs.map(doc => {
+                const data = doc.data();
+                return {
+                    id: doc.id,
+                    ...data,
+                    // Convert Firestore Timestamp to ISO string for easier date manipulation
+                    createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : new Date(data.tanggal).toISOString()
+                };
+            });
+            // Sort guests by date in descending order (newest first)
+            const sortedGuests = guestsData.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+            setAllGuests(sortedGuests);
+        } catch (error) {
+            console.error("Error fetching guest data:", error);
+            // Optionally set an error state here to show in the UI
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchAllGuestData();
+    }, []);
+
+    // --- DATA PROCESSING & FILTERING ---
+    const filteredGuests = useMemo(() => {
+        let filtered = allGuests.filter(guest =>
+            (guest.nama_tamu?.toLowerCase() || '').includes(filterSearch.toLowerCase()) ||
+            (guest.instansi?.toLowerCase() || '').includes(filterSearch.toLowerCase())
+        );
+
+        if (activeFilters) {
+            filtered = filtered.filter(guest => {
+                if (!guest.createdAt) return false;
+                const guestDate = new Date(guest.createdAt);
+
+                const startDate = activeFilters.startDate ? new Date(activeFilters.startDate) : null;
+                if (startDate) startDate.setHours(0, 0, 0, 0);
+
+                const endDate = activeFilters.endDate ? new Date(activeFilters.endDate) : null;
+                if (endDate) endDate.setHours(23, 59, 59, 999);
+
+                const passesDateRange = !startDate || !endDate || (guestDate >= startDate && guestDate <= endDate);
+                const passesMonth = !activeFilters.month || (guestDate.getMonth() + 1) == activeFilters.month;
+                const passesYear = !activeFilters.year || guestDate.getFullYear() == activeFilters.year;
+
+                return passesDateRange && passesMonth && passesYear;
+            });
+        }
+        return filtered;
+    }, [allGuests, filterSearch, activeFilters]);
+
+
+    // --- UTILS & HANDLERS ---
     useEffect(() => {
         const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
         setCurrentDate(new Date().toLocaleDateString('id-ID', options));
     }, []);
 
-    const handleApplyFilter = () => {
-        let filters = {};
-        if (filterSearch) filters.search = filterSearch;
-        if (filterStartDate && filterEndDate) {
-            filters.type = 'range';
-            filters.start = filterStartDate;
-            filters.end = filterEndDate;
-        } else if (filterMonth) {
-            filters.type = 'month';
-            filters.month = new Date(0, filterMonth - 1).toLocaleString('id-ID', { month: 'long' });
-            if (filterYear) filters.year = filterYear;
-        } else if (filterYear) {
-            filters.type = 'year';
-            filters.year = filterYear;
-        }
+    const formatDate = (dateString) => {
+        if (!dateString) return 'Tanggal tidak valid';
+        const date = new Date(dateString);
+        if (isNaN(date)) return 'Tanggal tidak valid';
+        // Using `id-ID` locale to format the date
+        return date.toLocaleDateString('id-ID', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        });
+    };
 
-        if (Object.keys(filters).length > 0) {
-            setAppliedFilters(filters);
-        } else {
-            setAppliedFilters(null);
+    // --- Filter Handlers ---
+    const handleApplyFilters = () => {
+        const filters = {
+            startDate: filterStartDate,
+            endDate: filterEndDate,
+            month: filterMonth,
+            year: filterYear,
+        };
+        if (Object.values(filters).some(val => val !== "")) {
+            setActiveFilters(filters);
+            setCurrentPage(1); // Reset to first page after applying filters
         }
         setIsFilterVisible(false);
     };
-    
-    const handleResetFilter = () => {
-        setAppliedFilters(null);
+
+    const handleResetFilters = () => {
+        setActiveFilters(null);
         setFilterSearch("");
         setFilterStartDate("");
         setFilterEndDate("");
         setFilterMonth("");
         setFilterYear("");
-    };
-    
-    const handlePrint = () => {
-        window.print();
+        setFilterMessage("");
+        setCurrentPage(1);
     };
 
-    const renderFilterSummary = () => {
-        if (!appliedFilters) return null;
-
-        let summaryText = "Filter berdasarkan: ";
-        const filterParts = [];
-        
-        if(appliedFilters.search) {
-            filterParts.push(`Pencarian "${appliedFilters.search}"`);
+    useEffect(() => {
+        if (!activeFilters) {
+            setFilterMessage("");
+            return;
         }
-        if (appliedFilters.type === 'range') {
-            filterParts.push(`Rentang Tanggal ${formatDate(appliedFilters.start)} - ${formatDate(appliedFilters.end)}`);
-        } else if (appliedFilters.type === 'month') {
-            let monthText = `Bulan ${appliedFilters.month}`;
-            if(appliedFilters.year) monthText += ` ${appliedFilters.year}`;
-            filterParts.push(monthText);
-        } else if (appliedFilters.type === 'year') {
-            filterParts.push(`Tahun ${appliedFilters.year}`);
+        let messageParts = [];
+        if (activeFilters.startDate && activeFilters.endDate) messageParts.push(`Tanggal: ${formatDate(activeFilters.startDate)} - ${formatDate(activeFilters.endDate)}`);
+        if (activeFilters.month) messageParts.push(`Bulan: ${new Date(0, activeFilters.month - 1).toLocaleString('id-ID', { month: 'long' })}`);
+        if (activeFilters.year) messageParts.push(`Tahun: ${activeFilters.year}`);
+
+        if (messageParts.length > 0) {
+            setFilterMessage(`Filter aktif: ${messageParts.join(', ')}`);
+        } else {
+            setActiveFilters(null);
+            setFilterMessage("");
         }
-        
-        summaryText += filterParts.join(', ');
+    }, [activeFilters]);
 
-        return (
-            <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg p-3 flex flex-col sm:flex-row justify-between sm:items-center">
-                <span className="text-sm mb-2 sm:mb-0">{summaryText}</span>
-                <div className="flex-shrink-0">
-                    <button onClick={() => setIsFilterVisible(true)} className="font-semibold text-sm mr-4 hover:underline">Ubah Filter</button>
-                    <button onClick={handleResetFilter} className="font-semibold text-sm text-red-600 hover:underline">Hapus Filter</button>
-                </div>
-            </div>
-        );
-    };
 
-    // Pagination logic
+    const handlePrint = () => window.print();
+
+    // --- PAGINATION LOGIC ---
     const indexOfLastGuest = currentPage * guestsPerPage;
     const indexOfFirstGuest = indexOfLastGuest - guestsPerPage;
-    const currentGuests = guests.slice(indexOfFirstGuest, indexOfLastGuest);
-    const totalPages = Math.ceil(guests.length / guestsPerPage);
+    const currentGuests = filteredGuests.slice(indexOfFirstGuest, indexOfLastGuest);
+    const totalPages = Math.ceil(filteredGuests.length / guestsPerPage);
 
     const handleNextPage = () => { if (currentPage < totalPages) setCurrentPage(currentPage + 1); };
     const handlePrevPage = () => { if (currentPage > 1) setCurrentPage(currentPage - 1); };
 
+
+    //   modal state untuk delete user
+    const [isModalDeleteGuestOpen, setIsModalDeleteGuestOpen] = useState(false);
+    const [guestToDelete, setGuestToDelete] = useState(null);
+    const [deleteMode, setDeleteMode] = useState(null);
+
+    const handleSelectGuest = (guestId) => {
+        setSelectedGuests(prevSelected => {
+            if (prevSelected.includes(guestId)) {
+                return prevSelected.filter(id => id !== guestId);
+            } else {
+                return [...prevSelected, guestId];
+            }
+        });
+    };
+
+    const handleSelectAll = (event) => {
+        if (event.target.checked) {
+            const allGuestIds = currentGuests.map(guest => guest.id);
+            setSelectedGuests(allGuestIds);
+        } else {
+            setSelectedGuests([]);
+        }
+    };
+
+    const handleDeleteSelected = () => {
+        if (selectedGuests.length === 0) return;
+        setDeleteMode("bulk"); // ✅ mode hapus banyak
+        setIsModalDeleteGuestOpen(true);
+    };
+
+    const handleOpenDeleteGuestModal = (guestId) => {
+        setGuestToDelete(guestId);
+        setDeleteMode("single");
+        setIsModalDeleteGuestOpen(true);
+    };
+
+    const handleDeleteGuest = async () => {
+        try {
+            if (deleteMode === "single" && guestToDelete) {
+                // 🔹 Hapus satu tamu
+                await deleteDoc(doc(db, "tamu", guestToDelete));
+                setAllGuests(prev => prev.filter(guest => guest.id !== guestToDelete));
+            } else if (deleteMode === "bulk" && selectedGuests.length > 0) {
+                // 🔹 Hapus banyak tamu
+                const deletePromises = selectedGuests.map(id => deleteDoc(doc(db, "tamu", id)));
+                await Promise.all(deletePromises);
+                setAllGuests(prev => prev.filter(guest => !selectedGuests.includes(guest.id)));
+                setSelectedGuests([]);
+            }
+
+            // Reset modal state
+            setGuestToDelete(null);
+            setDeleteMode(null);
+            setIsModalDeleteGuestOpen(false);
+        } catch (error) {
+            console.error("Error deleting guest(s):", error);
+            alert("Gagal menghapus tamu: " + error.message);
+        }
+    };
+
+    // modal state untuk edit data guest
+    const [isModalEditGuestOpen, setIsModalEditGuestOpen] = useState(false);
+    const [editGuestData, setEditGuestData] = useState(null);
+
+    const handleOpenEditGuestModal = (guest) => {
+        setEditGuestData(guest);
+        setIsModalEditGuestOpen(true);
+    };
+
+    const handleUpdatedGuest = async (updatedGuest) => {
+        if (!updatedGuest || !updatedGuest.id) {
+            console.error("Data tamu tidak valid untuk diupdate.");
+            alert("Gagal memperbarui: Data tamu tidak lengkap.");
+            return;
+        }
+
+        try {
+            const guestRef = doc(db, "tamu", updatedGuest.id);
+
+            const dataToUpdate = {
+                nama_tamu: updatedGuest.nama_tamu,
+                no_hp: updatedGuest.no_hp,
+                instansi: updatedGuest.instansi,
+                keperluan: updatedGuest.keperluan,
+                tanggal: updatedGuest.tanggal, // tanggal yang diedit
+                jam: updatedGuest.jam,         // jam yang diedit
+                updatedAt: new Date(),         // timestamp kapan diupdate
+                updatedBy: user.uid,           // ID user yang mengupdate
+            };
+
+            // Kirim update ke Firestore
+            await updateDoc(guestRef, dataToUpdate);
+
+            // Buat objek baru untuk update state lokal agar UI sinkron
+            const finalUpdatedGuest = {
+                ...updatedGuest, // Ambil data lama (seperti id, createdAt, diinput_oleh)
+                ...dataToUpdate, // Timpa dengan data yang baru diupdate
+            };
+
+            setAllGuests(prevGuests =>
+                prevGuests.map(g => (g.id === finalUpdatedGuest.id ? finalUpdatedGuest : g))
+            );
+
+
+            setIsModalEditGuestOpen(false);
+
+        } catch (error) {
+            console.error("Error updating guest:", error);
+            alert("Gagal memperbarui data tamu: " + error.message);
+        }
+    };
+
+
+
+
+    if (isLoading) {
+        return <LoadingScreen />;
+    }
+
+    // --- RENDER ---
     return (
-        <div className="min-h-screen font-sans">
-            <div className="max-w-7xl bg-white rounded-xl shadow-md overflow-hidden">
+        <div className="min-h-screen font-sans flex">
+            {/* bagian Modal */}
+            <DeleteGuestModal
+                isOpen={isModalDeleteGuestOpen}
+                onClose={() => setIsModalDeleteGuestOpen(false)}
+                onConfirm={handleDeleteGuest}
+                mode={deleteMode}
+                selectedCount={selectedGuests.length}
+            />
+            <EditGuestModal
+                isOpen={isModalEditGuestOpen}
+                onClose={() => setIsModalEditGuestOpen(false)}
+                onSave={handleUpdatedGuest}
+                guestData={editGuestData}
+            />
+            <div className="bg-white shadow-md overflow-hidden flex-1 rounded-xl">
                 <div className="p-6 sm:p-8">
-                    {/* Header */}
+                    {/* --- HEADER --- */}
                     <div className="flex flex-col sm:flex-row justify-between sm:items-center mb-8">
                         <div>
                             <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Buku Tamu Digital</h1>
@@ -182,128 +319,112 @@ export default function GuestBookPage() {
                         </div>
                     </div>
 
-                    {/* --- Filters Section --- */}
-                    <div className="mb-8">
-                        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-2">
-                             {/* Search Input - Always Visible */}
-                            <div className="relative w-full sm:max-w-xs">
-                                <input 
-                                    type="text" 
-                                    id="search" 
-                                    placeholder="Cari nama atau instansi..." 
-                                    value={filterSearch} 
-                                    onChange={(e) => setFilterSearch(e.target.value)} 
-                                    className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500"
-                                />
-                                <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
-                            </div>
-
-                            {/* Filter Button / Summary */}
-                            <div className="w-full sm:w-auto">
-                                {!isFilterVisible && !appliedFilters && (
-                                    <button 
-                                        onClick={() => setIsFilterVisible(true)}
-                                        className="flex items-center justify-center w-full bg-white text-emerald-600 border border-emerald-600 font-semibold py-2 px-4 rounded-lg hover:bg-emerald-50 transition duration-300"
-                                    >
-                                        <FilterIcon className="h-5 w-5 mr-2" />
-                                        Tambah Filter Data
-                                    </button>
-                                )}
-                                {!isFilterVisible && appliedFilters && renderFilterSummary()}
-                            </div>
+                    {/* --- SEARCH & FILTER CONTROLS --- */}
+                    <div className="mb-4 flex flex-col sm:flex-row items-center gap-4">
+                        <div className="relative w-full sm:flex-1 sm:w-auto">
+                            <input
+                                type="text"
+                                placeholder="Cari nama atau instansi..."
+                                value={filterSearch}
+                                onChange={(e) => {
+                                    setFilterSearch(e.target.value);
+                                    setCurrentPage(1);
+                                }}
+                                className="w-full sm:max-w-[400px] pl-10 pr-4 py-2 border border-gray-600 rounded-lg text-slate-900 focus:border-gray-900 placeholder:text-slate-500"
+                            />
+                            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-900" />
                         </div>
-                        
-                        {/* Collapsible Filter Inputs */}
-                        <div className={`transition-all duration-500 ease-in-out overflow-hidden ${isFilterVisible ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'}`}>
-                            <div className="border border-gray-200 rounded-lg p-4 mt-2">
-                                <div className="flex flex-col gap-4">
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Rentang Tanggal</label>
-                                        <div className="flex items-center gap-2">
-                                            <input type="date" aria-label="Tanggal Mulai" value={filterStartDate} onChange={(e) => setFilterStartDate(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-gray-500 text-sm"/>
-                                            <span className="text-gray-500">-</span>
-                                            <input type="date" aria-label="Tanggal Akhir" value={filterEndDate} onChange={(e) => setFilterEndDate(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-gray-500 text-sm"/>
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Spesifik Bulan & Tahun</label>
-                                        <div className="flex items-center gap-2">
-                                            <select aria-label="Pilih Bulan" value={filterMonth} onChange={(e) => setFilterMonth(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 bg-white text-gray-500 text-sm">
-                                                <option value="">Bulan</option>
-                                                {[...Array(12)].map((_, i) => <option key={i} value={i+1}>{new Date(0, i).toLocaleString('id-ID', { month: 'long' })}</option>)}
-                                            </select>
-                                            <select aria-label="Pilih Tahun" value={filterYear} onChange={(e) => setFilterYear(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 bg-white text-gray-500 text-sm">
-                                                <option value="">Tahun</option>
-                                                {[...Array(5)].map((_, i) => <option key={i} value={new Date().getFullYear() - i}>{new Date().getFullYear() - i}</option>)}
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div className="flex justify-end gap-3 mt-2">
-                                        <button onClick={() => setIsFilterVisible(false)} className="bg-gray-200 text-gray-800 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300 transition duration-300">
-                                            Batal
-                                        </button>
-                                        <button onClick={handleApplyFilter} className="bg-emerald-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-emerald-700 transition duration-300">
-                                            Terapkan Filter
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
+                        <div className="w-full sm:w-auto">
+                            {!isFilterVisible && (
+                                <button onClick={() => setIsFilterVisible(true)} className="flex items-center justify-center w-full bg-white text-emerald-600 border border-emerald-600 font-semibold py-2 px-4 rounded-lg hover:bg-emerald-50 transition duration-300">
+                                    <FilterIcon className="h-5 w-5 mr-2" />
+                                    Tambah Filter Data
+                                </button>
+                            )}
                         </div>
                     </div>
 
-                    {/* Guests Table */}
-                    <div className="overflow-x-auto">
-                        <table className="min-w-full divide-y divide-gray-200">
-                           <thead className="bg-gray-50">
-                                <tr>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">No.</th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama & Instansi Asal</th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Keperluan</th>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Waktu Kunjungan</th>
-                                    <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody className="bg-white divide-y divide-gray-200">
-                                {currentGuests.map((guest) => (
-                                    <tr key={guest.id} className="hover:bg-gray-50 transition">
-                                        <td className="px-6 py-4 text-sm text-center font-semibold text-gray-700">{guest.indeks_harian}</td>
-                                        <td className="px-6 py-4 whitespace-nowrap"><div className="text-sm font-medium text-gray-900">{guest.nama_tamu}</div><div className="text-sm text-gray-500">{guest.instansi}</div></td>
-                                        <td className="px-6 py-4"><div className="text-sm text-gray-900 max-w-xs whitespace-normal">{guest.keperluan}</div></td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatDate(guest.tanggal)} - {guest.jam}</td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-center text-sm font-medium">
-                                            <div className="flex items-center justify-center space-x-3">
-                                                <button className="text-gray-400 hover:text-blue-600 transition" aria-label="Edit guest"><EditIcon className="h-5 w-5" /></button>
-                                                <button className="text-gray-400 hover:text-red-600 transition" aria-label="Delete guest"><DeleteIcon className="h-5 w-5" /></button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                    {/* Footer with Print and Pagination */}
+                    {/* --- ACTIVE FILTER DISPLAY --- */}
+                    {activeFilters && (
+                        <div className="mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-blue-100 border-l-4 border-blue-500 text-blue-800 p-4 rounded-lg shadow-sm">
+                            <div className="flex items-center">
+                                <FilterIcon className="h-5 w-5 mr-3 flex-shrink-0" />
+                                <p className="text-sm">
+                                    <span className="font-bold">Filter Aktif:</span> {filterMessage}
+                                </p>
+                            </div>
+                            <div className="flex items-center gap-3 flex-shrink-0 self-end sm:self-center">
+                                <button onClick={() => setIsFilterVisible(true)} className="text-sm font-semibold text-blue-700 hover:text-blue-900 transition-colors">
+                                    Ubah
+                                </button>
+                                <button onClick={handleResetFilters} className="text-sm font-semibold bg-blue-200 text-blue-800 px-3 py-1 rounded-md hover:bg-blue-300 transition-colors">
+                                    Hapus Filter
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* --- FILTER PANEL --- */}
+                    <FilterPanel
+                        isVisible={isFilterVisible}
+                        onClose={() => setIsFilterVisible(false)}
+                        onApply={handleApplyFilters}
+                        startDate={filterStartDate}
+                        onStartDateChange={setFilterStartDate}
+                        endDate={filterEndDate}
+                        onEndDateChange={setFilterEndDate}
+                        month={filterMonth}
+                        onMonthChange={setFilterMonth}
+                        year={filterYear}
+                        onYearChange={setFilterYear}
+                    />
+
+                    {/* --- SELECTED GUESTS INFO & ACTIONS --- */}
+                    {selectedGuests.length > 0 && (
+                        <div className="bg-emerald-100 border-l-4 border-emerald-500 text-emerald-700 p-4 mb-4 rounded-md flex justify-between items-center" role="alert">
+                            <div>
+                                <p className="font-bold">{selectedGuests.length} tamu terpilih</p>
+                                <p>Anda sekarang bisa menghapus semua data yang dipilih.</p>
+                            </div>
+                            <button
+                                onClick={handleDeleteSelected}
+                                className="flex items-center justify-center w-full sm:w-auto bg-red-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition duration-300"
+                            >
+                                <DeleteIcon className="h-5 w-5 mr-2" />
+                                Hapus ({selectedGuests.length})
+                            </button>
+                        </div>
+                    )}
+
+                    {/* --- GUEST TABLE --- */}
+                    <GuestTable
+                        guests={currentGuests}
+                        formatDate={formatDate} // Pass the correct formatDate function
+                        selectedGuests={selectedGuests}
+                        onSelectGuest={handleSelectGuest}
+                        onSelectAll={handleSelectAll}
+                        isAllSelected={currentGuests.length > 0 && selectedGuests.length === currentGuests.length}
+                        startIndex={indexOfFirstGuest}
+                        onOpenEditModal={handleOpenEditGuestModal}
+                        onOpenDeleteModal={handleOpenDeleteGuestModal}
+                    />
+
+                    {/* --- PAGINATION & FOOTER --- */}
                     <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
                         <div className="flex items-center gap-4">
                             <div className="text-sm text-gray-600">
-                                Menampilkan <span className="font-medium">{indexOfFirstGuest + 1}</span> - <span className="font-medium">{Math.min(indexOfLastGuest, guests.length)}</span> dari <span className="font-medium">{guests.length}</span> hasil
+                                Menampilkan <span className="font-medium">{filteredGuests.length > 0 ? indexOfFirstGuest + 1 : 0}</span> - <span className="font-medium">{Math.min(indexOfLastGuest, filteredGuests.length)}</span> dari <span className="font-medium">{filteredGuests.length}</span> hasil
                             </div>
-                             <button 
-                                onClick={handlePrint} 
-                                className="flex items-center text-sm bg-gray-100 text-gray-700 font-semibold py-2 px-3 rounded-lg hover:bg-gray-200 transition duration-300"
-                            >
+                            <button onClick={handlePrint} className="flex items-center text-sm bg-gray-100 text-gray-700 font-semibold py-2 px-3 rounded-lg hover:bg-gray-200 transition duration-300">
                                 <PrintIcon className="h-4 w-4 mr-2" />
                                 Cetak
                             </button>
                         </div>
-                        <div className="flex items-center space-x-2">
-                            <button onClick={handlePrevPage} disabled={currentPage === 1} className="p-2 border border-gray-300 rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"><ChevronLeftIcon className="h-5 w-5" /></button>
-                            <span className="text-sm text-gray-700">Halaman {currentPage} dari {totalPages}</span>
-                            <button onClick={handleNextPage} disabled={currentPage === totalPages} className="p-2 border border-gray-300 rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"><ChevronRightIcon className="h-5 w-5" /></button>
-                        </div>
+                        <Pagination currentPage={currentPage} totalPages={totalPages} onNext={handleNextPage} onPrev={handlePrevPage} />
                     </div>
                 </div>
             </div>
         </div>
-    );
+    )
 }
 

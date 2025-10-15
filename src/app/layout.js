@@ -1,6 +1,8 @@
+"use client";
+
 import localFont from "next/font/local";
 import "./globals.css";
-import Navbar from "../../components/Navbar";
+import ClientProvider from "../../components/ClientProvider";
 
 const poppins = localFont({
   src: [
@@ -15,9 +17,13 @@ const poppins = localFont({
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
+      <head>
+        <title>Tamu Kemenag</title>
+      </head>
       <body className={`${poppins.variable} font-poppins`}>
-        {/* <Navbar /> */}
-        {children}
+        <ClientProvider>
+          {children}
+        </ClientProvider>
       </body>
     </html>
   );

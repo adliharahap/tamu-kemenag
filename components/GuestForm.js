@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { db, auth } from '../utils/firebase';
+import { doc, runTransaction, collection, serverTimestamp } from "firebase/firestore";
 
 // --- Komponen Ikon untuk setiap input field ---
 const UserIcon = ({ className }) => (
@@ -25,29 +27,19 @@ const DocumentTextIcon = ({ className }) => (
   </svg>
 );
 
-const SuccessIcon = () => (
-  <svg className="w-5 h-5 mr-3" fill="currentColor" viewBox="0 0 20 20">
-    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-  </svg>
-);
-// --- Akhir dari Komponen Ikon ---
 
-
-const GuestForm = () => {
+const GuestForm = ({ onFormSuccess }) => {
   const [formData, setFormData] = useState({
     namaTamu: '',
     noHp: '',
     instansi: '',
     keperluan: '',
   });
-
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitMessage, setSubmitMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    // Perubahan: Hanya mengizinkan angka untuk input noHp
     if (name === 'noHp') {
       const numericValue = value.replace(/[^0-9]/g, '');
       setFormData((prevData) => ({
@@ -62,12 +54,10 @@ const GuestForm = () => {
     }
   };
 
-  // Perubahan: Fungsi untuk menangani navigasi dengan tombol Enter
   const handleKeyDown = (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       const form = e.target.form;
-      // Membuat array dari semua elemen form yang bisa difokus
       const focusableElements = Array.from(form.elements).filter(
         el => el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'BUTTON'
       );
@@ -77,7 +67,6 @@ const GuestForm = () => {
       if (nextElement) {
         nextElement.focus();
       } else {
-        // Jika elemen terakhir, coba submit form
         form.querySelector('button[type="submit"]').click();
       }
     }
@@ -92,14 +81,47 @@ const GuestForm = () => {
     }
 
     setIsSubmitting(true);
-    setSubmitMessage('');
     setErrorMessage('');
 
-    console.log('Data yang akan dikirim:', formData);
+    try {
+      // 1. Dapatkan tanggal hari ini
+      const today = new Date();
+      const dateString = today.toISOString().split('T')[0]; // Format YYYY-MM-DD
+      const timeString = today.toTimeString().split(' ')[0]; // Format HH:MM:SS
 
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setSubmitMessage('Data Anda telah berhasil direkam. Terima kasih atas kunjungan Anda.');
+      // 2. Referensi ke dokumen counter
+      const counterRef = doc(db, 'counters', dateString);
+      const tamuCollectionRef = collection(db, 'tamu');
+      
+      // 3. Gunakan Transaksi untuk data yang konsisten
+      await runTransaction(db, async (transaction) => {
+        const counterDoc = await transaction.get(counterRef);
+        
+      // 4. Hitung indeks baru
+        let newIndex = 1;
+        if (counterDoc.exists()) {
+          newIndex = counterDoc.data().jumlah_tamu + 1;
+        }
+
+        // 5. Buat dokumen tamu baru
+        transaction.set(doc(tamuCollectionRef), {
+            indeks_harian: newIndex,
+            tanggal: dateString,
+            jam: timeString,
+            nama_tamu: formData.namaTamu,
+            no_hp: formData.noHp,
+            instansi: formData.instansi,
+            keperluan: formData.keperluan,
+            diinput_oleh: auth.currentUser ? auth.currentUser.uid : "ANONYMOUS",
+            createdAt: serverTimestamp()
+        });
+        
+        // 6. Update dokumen counter
+        transaction.set(counterRef, { jumlah_tamu: newIndex }, { merge: true });
+      });
+
+      // Jika berhasil
+      onFormSuccess(formData.namaTamu); 
       setFormData({
         namaTamu: '',
         noHp: '',
@@ -107,80 +129,80 @@ const GuestForm = () => {
         keperluan: '',
       });
 
-      setTimeout(() => setSubmitMessage(''), 5000);
-    }, 2000);
+    } catch (error) {
+      console.error("Error adding document: ", error);
+      setErrorMessage('Terjadi kesalahan saat mengirim data. Silakan coba lagi.');
+      setTimeout(() => setErrorMessage(''), 5000);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const iconClass = "absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 peer-focus:text-emerald-600";
   const labelClass = "block text-sm font-medium text-slate-700 mb-1";
 
   return (
-    <div className="bg-white rounded-2xl shadow-xl overflow-hidden w-full max-w-md mx-auto">
-      <div className="px-6 py-5 text-center bg-white border-b border-slate-200">
-        <img
-          src="/logo3.png"
-          alt="Logo Kemenag"
-          className="w-14 h-14 mx-auto"
-          onError={(e) => {
-            e.currentTarget.src = "https://placehold.co/80x80/10b981/ffffff?text=KEMENAG";
-          }}
-        />
-        <h1 className="mt-3 text-2xl font-bold text-slate-800">
-          Buku Tamu Digital
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Kantor Kementerian Agama Kota Medan
-        </p>
-      </div>
+    <>
+      <div className="bg-white rounded-2xl shadow-xl overflow-hidden w-full max-w-md mx-auto">
+        <div className="px-6 py-5 text-center bg-white border-b border-slate-200">
+          <img
+            src="/logo3.png"
+            alt="Logo Kemenag"
+            className="w-14 h-14 mx-auto"
+            onError={(e) => {
+              e.currentTarget.src = "https://placehold.co/80x80/10b981/ffffff?text=KEMENAG";
+            }}
+          />
+          <h1 className="mt-3 text-2xl font-bold text-slate-800">
+            Buku Tamu Digital
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Kantor Kementerian Agama Kota Medan
+          </p>
+        </div>
 
-      <form className="p-6 space-y-4" onSubmit={handleSubmit} noValidate>
-        <div>
-          {/* Perubahan: Menambahkan tanda bintang merah */}
-          <label htmlFor="namaTamu" className={labelClass}>Nama Lengkap <span className="text-red-500">*</span></label>
-          <div className="relative">
-            <UserIcon className={iconClass} />
-            <input id="namaTamu" name="namaTamu" type="text" required className="peer block w-full border border-slate-300 rounded-lg p-2.5 pl-10 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm transition" placeholder="Contoh: Budi Santoso" value={formData.namaTamu} onChange={handleChange} onKeyDown={handleKeyDown} />
+        <form className="p-6 space-y-4" onSubmit={handleSubmit} noValidate>
+          <div>
+            <label htmlFor="namaTamu" className={labelClass}>Nama Lengkap <span className="text-red-500">*</span></label>
+            <div className="relative">
+              <UserIcon className={iconClass} />
+              <input maxLength={30} id="namaTamu" name="namaTamu" type="text" required className="peer block w-full border border-slate-300 rounded-lg p-2.5 pl-10 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm transition" placeholder="Masukan nama anda" value={formData.namaTamu} onChange={handleChange} onKeyDown={handleKeyDown} />
+            </div>
           </div>
-        </div>
-        <div>
-          <label htmlFor="noHp" className={labelClass}>Nomor Handphone <span className="text-red-500">*</span></label>
-          <div className="relative">
-            <PhoneIcon className={iconClass} />
-            <input id="noHp" name="noHp" type="tel" inputMode="numeric" required className="peer block w-full border border-slate-300 rounded-lg p-2.5 pl-10 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm transition" placeholder="Contoh: 081234567890" value={formData.noHp} onChange={handleChange} onKeyDown={handleKeyDown} />
+          <div>
+            <label htmlFor="noHp" className={labelClass}>Nomor Handphone <span className="text-red-500">*</span></label>
+            <div className="relative">
+              <PhoneIcon className={iconClass} />
+              <input maxLength={16} id="noHp" name="noHp" type="tel" inputMode="numeric" required className="peer block w-full border border-slate-300 rounded-lg p-2.5 pl-10 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm transition" placeholder="Contoh: 081234567890" value={formData.noHp} onChange={handleChange} onKeyDown={handleKeyDown} />
+            </div>
           </div>
-        </div>
-        <div>
-          <label htmlFor="instansi" className={labelClass}>Asal / Instansi <span className="text-red-500">*</span></label>
-          <div className="relative">
-            <BuildingIcon className={iconClass} />
-            <input id="instansi" name="instansi" type="text" required className="peer block w-full border border-slate-300 rounded-lg p-2.5 pl-10 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm transition" placeholder="Contoh: Universitas Negeri Medan" value={formData.instansi} onChange={handleChange} onKeyDown={handleKeyDown} />
+          <div>
+            <label htmlFor="instansi" className={labelClass}>Asal / Instansi <span className="text-red-500">*</span></label>
+            <div className="relative">
+              <BuildingIcon className={iconClass} />
+              <input maxLength={50} id="instansi" name="instansi" type="text" required className="peer block w-full border border-slate-300 rounded-lg p-2.5 pl-10 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm transition" placeholder="Contoh: Kementrian Agama Kota Medan" value={formData.instansi} onChange={handleChange} onKeyDown={handleKeyDown} />
+            </div>
           </div>
-        </div>
-        <div>
-          <label htmlFor="keperluan" className={labelClass}>Keperluan <span className="text-red-500">*</span></label>
-          <div className="relative">
-            <DocumentTextIcon className={`${iconClass} top-4 -translate-y-0`} />
-            <textarea id="keperluan" name="keperluan" rows="3" required className="peer block w-full border border-slate-300 rounded-lg p-2.5 pl-10 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm transition resize-none" placeholder="Jelaskan tujuan kunjungan Anda secara singkat..." value={formData.keperluan} onChange={handleChange} onKeyDown={handleKeyDown}></textarea>
+          <div>
+            <label htmlFor="keperluan" className={labelClass}>Keperluan <span className="text-red-500">*</span></label>
+            <div className="relative">
+              <DocumentTextIcon className={`${iconClass} top-4 -translate-y-0`} />
+              <textarea maxLength={100} id="keperluan" name="keperluan" rows="3" required className="peer block w-full border border-slate-300 rounded-lg p-2.5 pl-10 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm transition resize-none" placeholder="Jelaskan tujuan kunjungan Anda secara singkat..." value={formData.keperluan} onChange={handleChange} onKeyDown={handleKeyDown}></textarea>
+            </div>
           </div>
-        </div>
-        <div>
-          <button type="submit" disabled={isSubmitting} className="w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-emerald-600 hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 disabled:bg-emerald-400 disabled:cursor-not-allowed transition-all duration-300 shadow-md hover:shadow-lg">
-            {isSubmitting ? 'Mengirim...' : 'Kirim Data Kunjungan'}
-          </button>
-        </div>
-        {submitMessage && (
-          <div className="flex items-center text-center p-4 text-sm text-emerald-800 bg-emerald-100 rounded-lg" role="alert">
-            <SuccessIcon />
-            <div>{submitMessage}</div>
+          <div>
+            <button type="submit" disabled={isSubmitting} className="w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-emerald-600 hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 disabled:bg-emerald-400 disabled:cursor-not-allowed transition-all duration-300 shadow-md hover:shadow-lg">
+              {isSubmitting ? 'Mengirim...' : 'Kirim Data Kunjungan'}
+            </button>
           </div>
-        )}
-        {errorMessage && (
-          <div className="text-center p-4 text-sm text-red-800 bg-red-100 rounded-lg" role="alert">
-            <span className="font-medium">Gagal!</span> {errorMessage}
-          </div>
-        )}
-      </form>
-    </div>
+          {errorMessage && (
+            <div className="text-center p-4 text-sm text-red-800 bg-red-100 rounded-lg" role="alert">
+              <span className="font-medium">Gagal!</span> {errorMessage}
+            </div>
+          )}
+        </form>
+      </div>
+    </>
   );
 };
 
