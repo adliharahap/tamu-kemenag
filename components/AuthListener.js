@@ -6,7 +6,8 @@ import { setUser, clearUser } from "../store/authSlice";
 import { onAuthStateChanged } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { auth, db } from "../utils/firebase";
-import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { collection, doc, getCountFromServer, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { setGuestbookCount } from "../store/guestBookLengthSlice";
 
 export default function AuthListener({ children }) {
   const dispatch = useDispatch();
@@ -57,6 +58,17 @@ export default function AuthListener({ children }) {
           if (isNewUser || userData.status !== "verified") {
             router.replace("/not-verified");
             return; // 🚫 hentikan eksekusi biar nggak render halaman utama
+          }
+
+          // Setelah user terverifikasi, ambil jumlah data tamu
+          try {
+            const guestbookCollection = collection(db, "tamu");
+            const snapshot = await getCountFromServer(guestbookCollection);
+            const count = snapshot.data().count;
+
+            dispatch(setGuestbookCount(count));
+          } catch (countError) {
+            console.error("Gagal mengambil jumlah tamu:", countError);
           }
 
         } else {

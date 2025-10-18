@@ -1,9 +1,11 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import SidebarContent from "./sidebarContent";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
-import LoadingScreen from "../LoadingPage";
+import { auth } from "../../../utils/firebase";
+import LogoutModal from "../../../components/LogOutModal";
+import { handleLogout } from "../../../utils/handleLogOut";
 
 
 const HomeIcon = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>;
@@ -38,15 +40,34 @@ const MenuIcon = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" widt
 
 export default function DashboardLayout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isLogout, setIsLogout] = useState(false);
+  const router = useRouter();
   const { user} = useSelector((state) => state.auth);
   const pathname = usePathname();
 
   const activeNav = navigation.find(item => item.href === pathname);
   const activeName = activeNav ? activeNav.name : "";
 
+useEffect(() => {
+  const unsubscribe = auth.onAuthStateChanged((currentUser) => {
+    if (!currentUser) {
+      router.push("/login");
+    }
+  });
+
+  return () => unsubscribe();
+}, [router]);
+
   return (
     <div className="min-h-screen bg-slate-200">
-      {user.status === "verified" && (
+
+      <LogoutModal 
+        isOpen={isLogout}
+        onConfirm={() => handleLogout(router)}
+        onClose={() => setIsLogout(false)}
+      />
+
+      {user?.status === "verified" && (
         <>
           <div
             className={`fixed inset-0 z-50 bg-gray-900/80 lg:hidden transition-opacity duration-300 ease-linear ${sidebarOpen ? "opacity-100" : "opacity-0 pointer-events-none"}`}
@@ -60,7 +81,7 @@ export default function DashboardLayout({ children }) {
 
           {/* Desktop Sidebar */}
           <div className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-72 lg:flex-col">
-            <SidebarContent user={user} navigation={navigation} />
+            <SidebarContent user={user} navigation={navigation} isLogout={() => setIsLogout(true)} />
           </div>
 
           <div className="lg:pl-72">
@@ -73,7 +94,7 @@ export default function DashboardLayout({ children }) {
             </div>
 
             {/* Main Content */}
-            {user.status == "verified" && (<main className="">{children}</main>)}
+            {user?.status == "verified" && (<main className="">{children}</main>)}
           </div>
         </>
       )}

@@ -269,8 +269,8 @@ export default function UserManagementPage() {
     }
 
     return (
-        <div className="min-h-screen font-sans flex">
-            <div className="bg-white rounded-xl shadow-md overflow-hidden flex-1">
+        <div className="min-h-screen flex">
+            <div className="bg-slate-100 rounded-xl shadow-md overflow-hidden flex-1">
                 <div className="p-6 sm:p-8">
                     {/* --- HEADER --- */}
                     <div className="flex flex-col sm:flex-row justify-between sm:items-center mb-8">
@@ -319,7 +319,7 @@ export default function UserManagementPage() {
                     <FilterPanel isVisible={isFilterVisible} onClose={() => setIsFilterVisible(false)} onApply={handleApplyFilters} startDate={filterStartDate} onStartDateChange={setFilterStartDate} endDate={filterEndDate} onEndDateChange={setFilterEndDate} month={filterMonth} onMonthChange={setFilterMonth} year={filterYear} onYearChange={setFilterYear}/>
 
                     {/* --- VERIFIED USERS TABLE --- */}
-                    <h2 className="text-xl font-bold text-gray-800 mb-4">Pengguna Terverifikasi</h2>
+                    <h2 className="text-xl font-bold text-gray-800 mb-4 mt-10">Pengguna Terverifikasi</h2>
                     <UserTable
                         users={currentUsers}
                         formatDate={formatDate}
@@ -329,7 +329,6 @@ export default function UserManagementPage() {
                     <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
                         <div className="flex items-center gap-4">
                             <div className="text-sm text-gray-600">Menampilkan <span className="font-medium">{filteredVerifiedUsers.length > 0 ? indexOfFirstUser + 1 : 0}</span> - <span className="font-medium">{Math.min(indexOfLastUser, filteredVerifiedUsers.length)}</span> dari <span className="font-medium">{filteredVerifiedUsers.length}</span> hasil</div>
-                            <button onClick={handlePrint} className="flex items-center text-sm bg-gray-100 text-gray-700 font-semibold py-2 px-3 rounded-lg hover:bg-gray-200 transition duration-300"><PrintIcon className="h-4 w-4 mr-2" /> Cetak</button>
                         </div>
                         <Pagination currentPage={currentPage} totalPages={totalPages} onNext={handleNextPage} onPrev={handlePrevPage} />
                     </div>
@@ -372,7 +371,6 @@ export default function UserManagementPage() {
                     <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
                         <div className="flex items-center gap-4">
                             <div className="text-sm text-gray-600">Menampilkan <span className="font-medium">{filteredUnverifiedUsers.length > 0 ? indexOfFirstUnverifiedUser + 1 : 0}</span> - <span className="font-medium">{Math.min(indexOfLastUnverifiedUser, filteredUnverifiedUsers.length)}</span> dari <span className="font-medium">{filteredUnverifiedUsers.length}</span> hasil</div>
-                            <button onClick={handlePrint} className="flex items-center text-sm bg-gray-100 text-gray-700 font-semibold py-2 px-3 rounded-lg hover:bg-gray-200 transition duration-300"><PrintIcon className="h-4 w-4 mr-2" /> Cetak</button>
                         </div>
                         <Pagination currentPage={unverifiedCurrentPage} totalPages={totalUnverifiedPages} onNext={handleNextUnverifiedPage} onPrev={handlePrevUnverifiedPage} />
                     </div>

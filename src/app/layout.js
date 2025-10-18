@@ -16,7 +16,7 @@ const poppins = localFont({
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning={true}>
       <head>
         <title>Tamu Kemenag</title>
       </head>

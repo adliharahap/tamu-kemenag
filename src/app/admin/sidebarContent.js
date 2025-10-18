@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { handleLogout } from "../../../utils/handleLogOut";
 
 // --- SVG Icon Components ---
 
@@ -12,8 +13,9 @@ function classNames(...classes) {
 }
 
 // --- Komponen Sidebar ---
-export default function SidebarContent({navigation, user, onClose }) {
+export default function SidebarContent({ navigation, user, onClose, isLogout }) {
     const pathname = usePathname();
+    const router = useRouter();
 
     return (
         <div className="flex grow flex-col gap-y-5 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-slate-900 px-6 pb-4 ring-1 ring-white/10">
@@ -32,7 +34,7 @@ export default function SidebarContent({navigation, user, onClose }) {
                 <img className="h-24 w-24 rounded-full bg-gray-800 object-cover ring-2 ring-slate-700" src={user?.photoURL} alt="User profile" />
                 <div>
                     <p className="font-semibold text-white">{user?.name || "Unknown user"}</p>
-                    <p className="text-sm text-gray-400">{user?.email ||  "unknown email"}</p>
+                    <p className="text-sm text-gray-400">{user?.email || "unknown email"}</p>
                     <p className="mt-2 text-xs font-medium bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-full inline-block">{user?.role || "unknown role"}</p>
                 </div>
             </div>
@@ -62,13 +64,16 @@ export default function SidebarContent({navigation, user, onClose }) {
                         </ul>
                     </li>
                     <li className="mt-auto">
-                        <a
-                            href="#"
+                        <div
+                            onClick={(e) => {
+                                e.preventDefault(); // biar nggak reload halaman
+                                isLogout();
+                            }}
                             className="group -mx-2 flex gap-x-3 rounded-md p-2 text-sm font-semibold leading-6 text-gray-400 hover:bg-slate-800 hover:text-white"
                         >
                             <LogoutIcon className="h-6 w-6 shrink-0" aria-hidden="true" />
                             Logout
-                        </a>
+                        </div>
                     </li>
                 </ul>
             </nav>

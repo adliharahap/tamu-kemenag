@@ -41,3 +41,10 @@ body {
   animation: slide-in-up 1s forwards; /* 1s durasi */
 }
 
+svg:focus,
+g:focus,
+path:focus,
+.recharts-wrapper > svg > g:focus,
+.recharts-layer:focus {
+  outline: none !important;
+}

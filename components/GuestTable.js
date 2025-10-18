@@ -8,7 +8,7 @@ export default function GuestTable({
     onSelectGuest,
     onSelectAll,
     startIndex,
-    onOpenEditModal, 
+    onOpenEditModal,
     onOpenDeleteModal
 }) {
     // Cek apakah semua tamu pada halaman ini sudah terpilih
@@ -52,7 +52,14 @@ export default function GuestTable({
                             </td>
                             <td className="px-6 py-4 text-sm text-center font-semibold text-gray-700">{startIndex + index + 1}</td>
                             <td className="px-6 py-4 whitespace-nowrap">
-                                <div className="text-sm font-medium text-gray-900">{guest.nama_tamu}</div>
+                                <div className="text-sm font-medium text-gray-900">
+                                    {guest.nama_tamu}
+                                    {(guest.updatedBy || guest.updatedAt) && (
+                                        <span className="ml-2 px-2 py-0.5 text-xs font-semibold text-cyan-800 bg-cyan-100 rounded-full">
+                                            Edited
+                                        </span>
+                                    )}
+                                </div>
                                 <div className="text-sm text-gray-500">{guest.instansi}</div>
                             </td>
                             <td className="px-6 py-4">

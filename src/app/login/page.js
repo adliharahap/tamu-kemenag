@@ -1,14 +1,15 @@
-"use client"; // wajib biar Firebase jalan di browser
+"use client"; // Diperlukan agar Firebase dan hooks Next.js/React berjalan di browser
+
 import React from 'react';
 import { useRouter } from "next/navigation";
-import { loginWithGoogleAndSaveToRedux } from '../../../utils/loginWithGoogleAndSave';
 import { useDispatch } from 'react-redux';
-import { db } from '../../../utils/firebase';
 import { doc, getDoc } from 'firebase/firestore';
+import { loginWithGoogleAndSaveToRedux } from '../../../utils/loginWithGoogleAndSave';
+import { db } from '../../../utils/firebase';
 import { setUser } from '../../../store/authSlice';
+import Navbar from '../../../components/Navbar';
 
-
-// --- SVG Icon for Google ---
+// --- SVG Ikon untuk Google ---
 const GoogleIcon = ({ className }) => (
     <svg 
         xmlns="http://www.w3.org/2000/svg" 
@@ -28,77 +29,89 @@ export default function LoginPage() {
     const router = useRouter();
     const dispatch = useDispatch();
 
-  const loginWithGoogle = async () => {
-    try {
-      const userData = await loginWithGoogleAndSaveToRedux(dispatch);
+    const loginWithGoogle = async () => {
+        try {
+            const userData = await loginWithGoogleAndSaveToRedux(dispatch);
 
-      // 🔹 Ambil ulang status terbaru dari Firestore
-      const userRef = doc(db, "users", userData.uid);
-      const docSnap = await getDoc(userRef);
+            // 🔹 Ambil ulang status terbaru dari Firestore
+            const userRef = doc(db, "users", userData.uid);
+            const docSnap = await getDoc(userRef);
 
-      if (docSnap.exists()) {
-        const latestData = docSnap.data();
+            if (docSnap.exists()) {
+                const latestData = docSnap.data();
 
-        // 🔹 Buat serializable copy
-        const safeData = {
-          ...latestData,
-          registeredAt: latestData.registeredAt?.toDate
-            ? latestData.registeredAt.toDate().toISOString()
-            : new Date().toISOString(),
-        };
+                // 🔹 Buat salinan data yang aman untuk serialisasi
+                const safeData = {
+                    ...latestData,
+                    registeredAt: latestData.registeredAt?.toDate
+                        ? latestData.registeredAt.toDate().toISOString()
+                        : new Date().toISOString(),
+                };
 
-        dispatch(setUser(safeData));
+                dispatch(setUser(safeData));
 
-        if (safeData.status === "verified") {
-          router.replace("/");
-        } else {
-          router.replace("/not-verified");
+                // Arahkan pengguna berdasarkan status verifikasi
+                if (safeData.status === "verified") {
+                    router.replace("/");
+                } else {
+                    router.replace("/not-verified");
+                }
+            } else {
+                // Jika dokumen pengguna tidak ada, arahkan ke halaman not-verified
+                router.replace("/not-verified");
+            }
+        } catch (error) {
+            console.error("Login gagal:", error);
+            // Ganti alert dengan notifikasi yang lebih ramah pengguna jika memungkinkan
+            alert("Login gagal. Silakan coba lagi.");
         }
-      } else {
-        router.replace("/not-verified");
-      }
-    } catch (error) {
-      console.error("Login gagal:", error);
-      alert("Login gagal. Silakan coba lagi.");
-    }
-  };
+    };
 
-  return (
-    <main className="min-h-screen w-full flex items-center justify-center bg-gray-900 text-gray-200 p-4 font-sans">
-      {/* Background Gradient Shapes */}
-      <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0">
-        <div className="absolute top-[-20%] left-[-10%] w-[500px] h-[500px] bg-purple-600/20 rounded-full filter blur-3xl animate-blob"></div>
-        <div className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] bg-indigo-600/20 rounded-full filter blur-3xl animate-blob animation-delay-4000"></div>
-      </div>
-      
-      <div className="w-full max-w-md mx-auto z-10">
-        {/* Login Card */}
-        <div className="bg-slate-900/70 backdrop-blur-xl border border-slate-700 p-8 md:p-12 rounded-2xl shadow-lg text-center">
-            
-            <div className="mb-8">
-                <h1 className="text-3xl font-bold text-white mb-2">Selamat Datang</h1>
-                <p className="text-slate-400">Masuk untuk melanjutkan ke Admin Panel</p>
+    return (
+        <main className="min-h-screen w-full flex items-center justify-center bg-gray-100 text-gray-800 p-4 font-sans">
+            <Navbar />
+            {/* Bentuk Gradien Latar Belakang */}
+            <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0">
+                <div className="absolute top-[-20%] left-[-10%] w-[500px] h-[500px] bg-emerald-500/30 rounded-full filter blur-3xl animate-blob"></div>
+                <div className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] bg-green-400/30 rounded-full filter blur-3xl animate-blob animation-delay-4000"></div>
             </div>
 
-            {/* Google Sign-In Button */}
-            <button
-                type="button"
-                onClick={loginWithGoogle}
-                className="w-full inline-flex justify-center items-center gap-4 bg-slate-800 border border-slate-700 hover:border-slate-500 rounded-lg px-6 py-3 text-md font-medium text-white transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-slate-900 focus:ring-indigo-500"
-            >
-                <GoogleIcon />
-                <span>Masuk dengan Google</span>
-            </button>
-            
-            <p className="text-center mt-10 text-slate-500 text-xs">
-                Dengan melanjutkan, Anda menyetujui Ketentuan Layanan dan Kebijakan Privasi kami.
-            </p>
-        </div>
-        
-        <footer className="text-center mt-8 text-gray-500 text-sm">
-            <p>&copy; {new Date().getFullYear()} ReMusic. All Rights Reserved.</p>
-        </footer>
-      </div>
-    </main>
-  );
+            <div className="w-full max-w-md mx-auto z-10">
+                {/* Kartu Login */}
+                <div className="bg-white/80 backdrop-blur-xl border border-gray-200 p-8 md:p-12 rounded-2xl shadow-lg text-center">
+                    
+                    {/* Logo Kementerian Agama */}
+                    <img
+                        src="/logo3.png"
+                        alt="Logo Kementerian Agama"
+                        className="mx-auto h-24 w-24 mb-6"
+                        onError={(e) => { e.target.onerror = null; e.target.src='https://placehold.co/96x96/e2e8f0/64748b?text=Logo'; }}
+                    />
+                    
+                    <div className="mb-8">
+                        <h1 className="text-3xl font-bold text-gray-900 mb-2">Selamat Datang</h1>
+                        <p className="text-gray-600">Masuk untuk melanjutkan ke Panel Admin</p>
+                    </div>
+
+                    {/* Tombol Masuk dengan Google */}
+                    <button
+                        type="button"
+                        onClick={loginWithGoogle}
+                        className="w-full inline-flex justify-center items-center gap-4 bg-white border border-gray-300 hover:bg-gray-50 rounded-lg px-6 py-3 text-md font-medium text-gray-700 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white focus:ring-indigo-500"
+                    >
+                        <GoogleIcon />
+                        <span>Masuk dengan Google</span>
+                    </button>
+                    
+                    <p className="text-center mt-10 text-gray-500 text-xs">
+                        Dengan melanjutkan, Anda menyetujui Ketentuan Layanan dan Kebijakan Privasi kami.
+                    </p>
+                </div>
+                
+                <footer className="text-center mt-8 text-gray-500 text-sm">
+                    <p>&copy; {new Date().getFullYear()} Kementerian Agama Kota Medan. All Rights Reserved.</p>
+                </footer>
+            </div>
+        </main>
+    );
 }

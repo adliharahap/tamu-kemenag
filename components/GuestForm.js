@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { db, auth } from '../utils/firebase';
-import { doc, runTransaction, collection, serverTimestamp } from "firebase/firestore";
+import { doc, runTransaction, collection, serverTimestamp, increment } from "firebase/firestore";
 
 // --- Komponen Ikon untuk setiap input field ---
 const UserIcon = ({ className }) => (
@@ -27,8 +27,37 @@ const DocumentTextIcon = ({ className }) => (
   </svg>
 );
 
+// --- Helper Function untuk Waktu ---
+const getTimeDetails = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0'); // MM
+  const day = String(date.getDate()).padStart(2, '0'); // DD
+  const hour = String(date.getHours()).padStart(2, '0'); // HH
 
-const GuestForm = ({ onFormSuccess }) => {
+  const start = new Date(date.getFullYear(), 0, 1);
+  const diff = (date - start) + ((start.getTimezoneOffset() - date.getTimezoneOffset()) * 60 * 1000);
+  const oneDay = 1000 * 60 * 60 * 24;
+  const dayOfYear = Math.floor(diff / oneDay);
+  const week = Math.ceil((dayOfYear + start.getDay() + 1) / 7);
+
+  const dayOfWeek = date.toLocaleString('id-ID', { weekday: 'long' }).toLowerCase();
+  const monthName = date.toLocaleString('id-ID', { month: 'long' }).toLowerCase();
+
+  return {
+    dateString: `${year}-${month}-${day}`,
+    timeString: date.toTimeString().split(' ')[0],
+    year,
+    month,
+    week,
+    hour,
+    dayOfMonth: date.getDate(),
+    dayName: dayOfWeek,
+    monthName
+  };
+};
+
+
+const GuestForm = ({ onFormSuccess, isReachLimit, setAlertLimit }) => {
   const [formData, setFormData] = useState({
     namaTamu: '',
     noHp: '',
@@ -74,6 +103,12 @@ const GuestForm = ({ onFormSuccess }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!auth.currentUser) {
+      window.location.href = "/login";
+      return;
+    }
+
     if (!formData.namaTamu || !formData.noHp || !formData.instansi || !formData.keperluan) {
       setErrorMessage('Semua kolom wajib diisi.');
       setTimeout(() => setErrorMessage(''), 3000);
@@ -84,55 +119,95 @@ const GuestForm = ({ onFormSuccess }) => {
     setErrorMessage('');
 
     try {
-      // 1. Dapatkan tanggal hari ini
       const today = new Date();
-      const dateString = today.toISOString().split('T')[0]; // Format YYYY-MM-DD
-      const timeString = today.toTimeString().split(' ')[0]; // Format HH:MM:SS
+      const time = getTimeDetails(today);
 
-      // 2. Referensi ke dokumen counter
-      const counterRef = doc(db, 'counters', dateString);
+      // Definisikan semua path dokumen yang akan kita modifikasi
+      const counterRef = doc(db, 'counters', time.dateString);
       const tamuCollectionRef = collection(db, 'tamu');
-      
-      // 3. Gunakan Transaksi untuk data yang konsisten
+      const harianRef = doc(db, 'statistik_harian', time.dateString);
+      const mingguanRef = doc(db, 'statistik_mingguan', `${time.year}-${time.week}`);
+      const bulananRef = doc(db, 'statistik_bulanan', `${time.year}-${time.month}`);
+      const tahunanRef = doc(db, 'statistik_tahunan', String(time.year));
+
+      // Jalankan semua operasi dalam satu transaksi
       await runTransaction(db, async (transaction) => {
+        // 1. Baca semua dokumen yang ada
         const counterDoc = await transaction.get(counterRef);
-        
-      // 4. Hitung indeks baru
-        let newIndex = 1;
-        if (counterDoc.exists()) {
-          newIndex = counterDoc.data().jumlah_tamu + 1;
+        const harianDoc = await transaction.get(harianRef);
+        const mingguanDoc = await transaction.get(mingguanRef);
+        const bulananDoc = await transaction.get(bulananRef);
+        const tahunanDoc = await transaction.get(tahunanRef);
+
+        // 2. Hitung indeks_harian baru
+        const newIndex = (counterDoc.exists() ? counterDoc.data().jumlah_tamu : 0) + 1;
+
+        // 3. Simpan data tamu baru
+        const newTamuData = {
+          indeks_harian: newIndex,
+          tanggal: time.dateString,
+          jam: time.timeString,
+          nama_tamu: formData.namaTamu,
+          no_hp: formData.noHp,
+          instansi: formData.instansi,
+          keperluan: formData.keperluan,
+          diinput_oleh: 'guest_form',
+          createdAt: serverTimestamp()
+        };
+        transaction.set(doc(tamuCollectionRef), newTamuData);
+
+        // 4. Update counter
+        transaction.set(counterRef, { jumlah_tamu: newIndex });
+
+        // 5. Siapkan dan lakukan update statistik (jika dokumen ada, increment. Jika tidak, buat baru)
+        // Harian
+        if (harianDoc.exists()) {
+          transaction.update(harianRef, {
+            total_tamu: increment(1),
+            [`per_jam.${time.hour}`]: increment(1)
+          });
+        } else {
+          transaction.set(harianRef, { total_tamu: 1, per_jam: { [time.hour]: 1 }, tahun: time.year, bulan: parseInt(time.month), minggu_ke: time.week });
         }
 
-        // 5. Buat dokumen tamu baru
-        transaction.set(doc(tamuCollectionRef), {
-            indeks_harian: newIndex,
-            tanggal: dateString,
-            jam: timeString,
-            nama_tamu: formData.namaTamu,
-            no_hp: formData.noHp,
-            instansi: formData.instansi,
-            keperluan: formData.keperluan,
-            diinput_oleh: auth.currentUser ? auth.currentUser.uid : "ANONYMOUS",
-            createdAt: serverTimestamp()
-        });
-        
-        // 6. Update dokumen counter
-        transaction.set(counterRef, { jumlah_tamu: newIndex }, { merge: true });
+        // Mingguan
+        if (mingguanDoc.exists()) {
+          transaction.update(mingguanRef, {
+            total_tamu: increment(1),
+            [`per_hari.${time.dayName}`]: increment(1)
+          });
+        } else {
+          transaction.set(mingguanRef, { total_tamu: 1, per_hari: { [time.dayName]: 1 }, tahun: time.year, minggu_ke: time.week });
+        }
+
+        // Bulanan
+        if (bulananDoc.exists()) {
+          transaction.update(bulananRef, {
+            total_tamu: increment(1),
+            [`per_tanggal.${time.dayOfMonth}`]: increment(1)
+          });
+        } else {
+          transaction.set(bulananRef, { total_tamu: 1, per_tanggal: { [time.dayOfMonth]: 1 }, tahun: time.year, bulan: parseInt(time.month) });
+        }
+
+        // Tahunan
+        if (tahunanDoc.exists()) {
+          transaction.update(tahunanRef, {
+            total_tamu: increment(1),
+            [`per_bulan.${time.monthName}`]: increment(1)
+          });
+        } else {
+          transaction.set(tahunanRef, { total_tamu: 1, per_bulan: { [time.monthName]: 1 }, tahun: time.year });
+        }
       });
 
-      // Jika berhasil
-      onFormSuccess(formData.namaTamu); 
-      setFormData({
-        namaTamu: '',
-        noHp: '',
-        instansi: '',
-        keperluan: '',
-      });
+      // Jika transaksi sukses
+      onFormSuccess(formData.namaTamu);
+      setFormData({ namaTamu: '', noHp: '', instansi: '', keperluan: '' });
 
     } catch (error) {
-      console.error("Error adding document: ", error);
-      setErrorMessage('Terjadi kesalahan saat mengirim data. Silakan coba lagi.');
-      setTimeout(() => setErrorMessage(''), 5000);
+      console.error("Transaksi Gagal: ", error);
+      setErrorMessage("Terjadi kesalahan. Data tidak tersimpan, silakan coba lagi.");
     } finally {
       setIsSubmitting(false);
     }
@@ -191,11 +266,21 @@ const GuestForm = ({ onFormSuccess }) => {
             </div>
           </div>
           <div>
-            <button type="submit" disabled={isSubmitting} className="w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-emerald-600 hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 disabled:bg-emerald-400 disabled:cursor-not-allowed transition-all duration-300 shadow-md hover:shadow-lg">
-              {isSubmitting ? 'Mengirim...' : 'Kirim Data Kunjungan'}
-            </button>
+            {isReachLimit ? (
+              <>
+                <button onClick={setAlertLimit} disabled={isSubmitting} className="w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-slate-600 hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-500 disabled:bg-slate-400 disabled:cursor-not-allowed transition-all duration-300 shadow-md hover:shadow-lg">
+                  Data Sudah Penuh
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="submit" disabled={isSubmitting} className="w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-emerald-600 hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 disabled:bg-emerald-400 disabled:cursor-not-allowed transition-all duration-300 shadow-md hover:shadow-lg">
+                  {isSubmitting ? 'Mengirim...' : 'Kirim Data Kunjungan'}
+                </button>
+              </>
+            )}
           </div>
-          {errorMessage && (
+          {!isReachLimit && errorMessage && (
             <div className="text-center p-4 text-sm text-red-800 bg-red-100 rounded-lg" role="alert">
               <span className="font-medium">Gagal!</span> {errorMessage}
             </div>

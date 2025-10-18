@@ -120,7 +120,7 @@ const MenuGuest = () => {
                 )}
               </div>
             ) : (
-              <Link href="/login" className="text-sm font-medium text-gray-700 hover:text-emerald-600">
+              <Link href="/login" className="text-sm font-medium bg-green-700 px-5 py-2 rounded-full text-white hover:text-slate-200">
                 Sign In
               </Link>
             )}

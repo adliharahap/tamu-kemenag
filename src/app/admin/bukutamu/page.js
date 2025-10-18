@@ -13,15 +13,16 @@ import LoadingScreen from '@/app/LoadingPage'; // Pastikan path ini benar
 import { DeleteGuestModal } from './components/DeleteGuestModal';
 import { EditGuestModal } from './components/EditGuestModal';
 import { useSelector } from 'react-redux';
+import GuestDataStatusAlert from '../../../../components/GuestDataStatusAlert';
 
 // --- MAIN COMPONENT ---
 export default function GuestBookPage() {
     // --- STATE MANAGEMENT ---
     const [allGuests, setAllGuests] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
-    const [currentDate, setCurrentDate] = useState('');
+   const [currentDate, setCurrentDate] = useState(''); 
     const [selectedGuests, setSelectedGuests] = useState([]);
-    const { user } = useSelector((state) => state.auth); 
+    const { user } = useSelector((state) => state.auth);
 
     // --- Filter and Search State ---
     const [filterSearch, setFilterSearch] = useState("");
@@ -32,6 +33,7 @@ export default function GuestBookPage() {
     const [filterYear, setFilterYear] = useState("");
     const [activeFilters, setActiveFilters] = useState(null);
     const [filterMessage, setFilterMessage] = useState("");
+    const [status, setStatus] = useState(null);
 
     // --- Pagination State ---
     const [currentPage, setCurrentPage] = useState(1);
@@ -65,6 +67,13 @@ export default function GuestBookPage() {
     useEffect(() => {
         fetchAllGuestData();
     }, []);
+
+    useEffect(() => {
+        // Jalankan pengecekan setiap kali data berubah
+        if (allGuests.length > 0) {
+            setStatus(checkGuestDataStatus(allGuests.length));
+        }
+    }, [allGuests]);
 
     // --- DATA PROCESSING & FILTERING ---
     const filteredGuests = useMemo(() => {
@@ -282,6 +291,9 @@ export default function GuestBookPage() {
         }
     };
 
+    const handleClearData = async() => {}
+    const handleHideWarning = async() => {}
+
 
 
 
@@ -291,7 +303,7 @@ export default function GuestBookPage() {
 
     // --- RENDER ---
     return (
-        <div className="min-h-screen font-sans flex">
+        <div className="min-h-screen flex">
             {/* bagian Modal */}
             <DeleteGuestModal
                 isOpen={isModalDeleteGuestOpen}
@@ -306,7 +318,7 @@ export default function GuestBookPage() {
                 onSave={handleUpdatedGuest}
                 guestData={editGuestData}
             />
-            <div className="bg-white shadow-md overflow-hidden flex-1 rounded-xl">
+            <div className="bg-slate-100 shadow-md overflow-hidden flex-1 rounded-xl">
                 <div className="p-6 sm:p-8">
                     {/* --- HEADER --- */}
                     <div className="flex flex-col sm:flex-row justify-between sm:items-center mb-8">
@@ -342,6 +354,17 @@ export default function GuestBookPage() {
                                 </button>
                             )}
                         </div>
+                    </div>
+
+                    <div className='w-full my-10'>
+                        {status && (
+                            <GuestDataStatusAlert
+                                status={status}
+                                totalGuests={allGuests.length}
+                                onClearData={handleClearData}
+                                onHideWarning={handleHideWarning}
+                            />
+                        )}
                     </div>
 
                     {/* --- ACTIVE FILTER DISPLAY --- */}
@@ -427,4 +450,33 @@ export default function GuestBookPage() {
         </div>
     )
 }
+
+function checkGuestDataStatus(totalGuests) {
+    if (totalGuests >= 60000) {
+        return {
+            level: "critical",
+            message: "Jumlah data sudah mencapai 60.000! Wajib bersihkan data, input tamu baru dinonaktifkan.",
+            canAdd: false,
+        };
+    } else if (totalGuests >= 50000) {
+        return {
+            level: "danger",
+            message: "Data sudah terlalu banyak (50.000+). Harap segera bersihkan untuk menjaga performa!",
+            canAdd: true,
+        };
+    } else if (totalGuests >= 40000) {
+        return {
+            level: "warning",
+            message: "Data sudah mencapai 40.000. Sebaiknya segera lakukan pembersihan data.",
+            canAdd: true,
+        };
+    } else {
+        return {
+            level: "normal",
+            message: "✅ Jumlah data aman.",
+            canAdd: true,
+        };
+    }
+}
+
 

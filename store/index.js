@@ -1,6 +1,7 @@
 // store.js (SESUDAH)
 import { configureStore, combineReducers } from '@reduxjs/toolkit';
 import authReducer from './authSlice';
+import guestbookReducer from './guestBookLengthSlice';
 
 // 1. Import kebutuhan dari redux-persist
 import {
@@ -25,6 +26,7 @@ const persistConfig = {
 // Gabungkan semua reducer Anda
 const rootReducer = combineReducers({
   auth: authReducer,
+  guestbook: guestbookReducer,
   // reducer lain...
 });
 

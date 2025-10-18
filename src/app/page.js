@@ -5,6 +5,9 @@ import AnimatedText from '../../components/AnimatedText';
 import GuestForm from '../../components/GuestForm';
 import MenuGuest from '../../components/MenuGuest';
 import SuccessModal from '../../components/SuccessModal';
+import { useSelector } from 'react-redux';
+import GuestDataStatusAlert from '../../components/GuestDataStatusAlert';
+import LimitReachedAlert from '../../components/LimitReachedAlert';
 
 export default function GuestPage() {
 
@@ -15,6 +18,18 @@ export default function GuestPage() {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [submittedGuestName, setSubmittedGuestName] = useState('');
+
+  const [isGuestAlertOpen, setIsGuestAlertOpen] = useState(false);
+  const [isReachLimit, setIsReachLimit] = useState(false);
+  const { guestbookCount, limit } = useSelector((state) => state.guestbook);
+
+  useEffect(() => {
+    if (guestbookCount === limit) {
+      setIsGuestAlertOpen(true);
+      setIsReachLimit(true);
+    }
+    
+  }, [guestbookCount]);
 
   // Fungsi untuk menangani saat form sukses
   const handleFormSuccess = (guestName) => {
@@ -36,12 +51,22 @@ export default function GuestPage() {
     return () => clearInterval(interval);
   }, []);
 
+  const handleAlertClose = () => {
+    setIsGuestAlertOpen(false);
+  }
+
   return (
     <>
       <SuccessModal 
         isOpen={isModalOpen}
         name={submittedGuestName}
         onClose={handleCloseModal}
+      />
+
+      <LimitReachedAlert
+        show={isGuestAlertOpen}
+        message={"Data sudah melebihi 60.000 data, harap melakukan pembersihan data"}
+        onClose={handleAlertClose}
       />
       <style jsx global>{`
         @keyframes slide-in-right {
@@ -90,7 +115,7 @@ export default function GuestPage() {
           </div>
           <div className="w-full lg:w-1/2 flex flex-col items-center justify-center p-4 sm:p-6 lg:p-12">
             <div className="w-full max-w-md animate-slide-in-right">
-              <GuestForm onFormSuccess={handleFormSuccess} />
+              <GuestForm onFormSuccess={handleFormSuccess} isReachLimit={isReachLimit} setAlertLimit={() => setIsGuestAlertOpen(true)} />
             </div>
           </div>
         </div>
