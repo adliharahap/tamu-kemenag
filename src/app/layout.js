@@ -1,5 +1,3 @@
-"use client";
-
 import localFont from "next/font/local";
 import "./globals.css";
 import ClientProvider from "../../components/ClientProvider";
@@ -14,12 +12,19 @@ const poppins = localFont({
   variable: "--font-poppins",
 });
 
+// Anda bisa mendefinisikan metadata di sini
+// Ini akan secara otomatis menambahkan tag <title> dan <link rel="icon">
+export const metadata = {
+  title: 'Tamu Kemenag',
+  description: 'Aplikasi pencatat tamu Kemenag',
+  icons: {
+    icon: '/logo3.png',
+  },
+};
+
 export default function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning={true}>
-      <head>
-        <title>Tamu Kemenag</title>
-      </head>
       <body className={`${poppins.variable} font-poppins`}>
         <ClientProvider>
           {children}

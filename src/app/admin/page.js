@@ -6,74 +6,34 @@ import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, L
 import LoadingScreen from '../LoadingPage';
 import { db } from '../../../utils/firebase';
 import { collection, doc, getDoc, getDocs, limit, orderBy, query, where } from 'firebase/firestore';
-
-
-// --- Komponen Ikon (SVG Inline agar mudah dikelola) ---
-const UserIcon = (props) => <svg {...props} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" width="24" height="24" stroke="currentColor" strokeWidth={1.5}><g id="SVGRepo_bgCarrier" strokeWidth="0"></g><g id="SVGRepo_tracerCarrier" strokeLinecap="round" strokeLinejoin="round"></g><g id="SVGRepo_iconCarrier"> <path d="M8 7C9.65685 7 11 5.65685 11 4C11 2.34315 9.65685 1 8 1C6.34315 1 5 2.34315 5 4C5 5.65685 6.34315 7 8 7Z"></path> <path d="M14 12C14 10.3431 12.6569 9 11 9H5C3.34315 9 2 10.3431 2 12V15H14V12Z"></path> </g></svg>
-const CalendarIcon = (props) => (
-  <svg {...props} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0h18M-4.5 12h2.25" />
-  </svg>
-);
-const ChartBarIcon = (props) => (
-  <svg {...props} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
-  </svg>
-);
-const ArrowDownTrayIcon = (props) => (
-  <svg {...props} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-  </svg>
-);
-const DocumentIcon = (props) => (
-  <svg {...props} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" >
-    <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m.75 12l3 3m0 0l3-3m-3 3v-6m-1.5-9H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
-  </svg>
-);
-const ChartPieIcon = (props) => (
-  <svg {...props} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 6a7.5 7.5 0 107.5 7.5h-7.5V6z" />
-    <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 10.5H21A7.5 7.5 0 0013.5 3v7.5z" />
-  </svg>
-);
-
+import { ArrowDownTrayIcon, CalendarIcon, ChartBarIcon, ChartPieIcon, DocumentIcon, UserIcon } from './DashboardIcon';
 
 // --- Komponen Kartu Statistik ---
 const StatCard = ({ icon, title, value, change, changeType }) => {
-    const IconComponent = icon;
-    const changeColor = changeType === 'naik' ? 'text-emerald-500' : 'text-red-500';
-    return (
-        <div className="bg-white p-6 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 border border-slate-200/80 hover:-translate-y-1">
-            <div className="flex items-center justify-between">
-                <div>
-                    <p className="text-sm font-medium text-slate-500">{title}</p>
-                    <p className="text-3xl font-bold text-slate-800 mt-1">{value}</p>
-                </div>
-                <div className="bg-emerald-100/70 p-3 rounded-full">
-                    <IconComponent className="h-7 w-7 text-emerald-600" />
-                </div>
-            </div>
-            {change && (
-                <div className={`text-xs flex items-center mt-3 ${changeColor}`}>
-                    <svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
-                        {changeType === 'naik' ? <path d="M7.247 4.86l-4.796 4.796a1 1 0 001.414 1.414l3.586-3.586a1 1 0 011.414 0l3.586 3.586a1 1 0 001.414-1.414L8.661 4.86a1 1 0 00-1.414 0z" clipRule="evenodd" fillRule="evenodd"/> : <path d="M12.753 15.14l4.796-4.796a1 1 0 00-1.414-1.414l-3.586 3.586a1 1 0 01-1.414 0l-3.586-3.586a1 1 0 00-1.414 1.414l4.796 4.796a1 1 0 001.414 0z" clipRule="evenodd" fillRule="evenodd"/>}
-                    </svg>
-                    <span>{change}</span>
-                </div>
-            )}
+  const IconComponent = icon;
+  const changeColor = changeType === 'naik' ? 'text-emerald-500' : 'text-red-500';
+  return (
+    <div className="bg-white p-6 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 border border-slate-200/80 hover:-translate-y-1">
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-sm font-medium text-slate-500">{title}</p>
+          <p className="text-3xl font-bold text-slate-800 mt-1">{value}</p>
         </div>
-    );
+        <div className="bg-emerald-100/70 p-3 rounded-full">
+          <IconComponent className="h-7 w-7 text-emerald-600" />
+        </div>
+      </div>
+      {change && (
+        <div className={`text-xs flex items-center mt-3 ${changeColor}`}>
+          <svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+            {changeType === 'naik' ? <path d="M7.247 4.86l-4.796 4.796a1 1 0 001.414 1.414l3.586-3.586a1 1 0 011.414 0l3.586 3.586a1 1 0 001.414-1.414L8.661 4.86a1 1 0 00-1.414 0z" clipRule="evenodd" fillRule="evenodd" /> : <path d="M12.753 15.14l4.796-4.796a1 1 0 00-1.414-1.414l-3.586 3.586a1 1 0 01-1.414 0l-3.586-3.586a1 1 0 00-1.414 1.414l4.796 4.796a1 1 0 001.414 0z" clipRule="evenodd" fillRule="evenodd" />}
+          </svg>
+          <span>{change}</span>
+        </div>
+      )}
+    </div>
+  );
 };
-
-
-// --- Data Simulasi ---
-const recentGuests = [
-  { name: 'Adli Rahman Harahap', instansi: 'Universitas Negeri Medan', time: '09:15 WIB' },
-  { name: 'Budi Santoso', instansi: 'Pemko Medan', time: '09:05 WIB' },
-  { name: 'Citra Lestari', instansi: 'Pribadi', time: '08:50 WIB' },
-  { name: 'Dewi Anggraini', instansi: 'PT. Telkom Indonesia', time: '08:45 WIB' },
-  { name: 'Eko Prasetyo', instansi: 'Kantor Pajak Pratama', time: '08:30 WIB' },
-];
 
 // untuk label chart 
 const CustomTooltip = ({ active, payload, label, labelPrefix }) => {
@@ -143,7 +103,7 @@ const processChartData = (firestoreData, type, year, month) => {
       });
     }
     case 'weekly': {
-      const daysOrder = ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu'];
+      const daysOrder = ['minggu', 'senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu',];
       const data = firestoreData.per_hari || {};
       return daysOrder.map(day => ({
         hari: day.charAt(0).toUpperCase() + day.slice(1),
@@ -172,21 +132,21 @@ const processChartData = (firestoreData, type, year, month) => {
 };
 
 const getFormattedDate = (date) => {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 };
 
 const calculatePercentageChange = (current, previous) => {
-    if (previous === 0 || previous === null || previous === undefined) {
-        if (current > 0) return { change: 'Baru', changeType: 'naik' };
-        return { change: '-', changeType: 'naik' }; // Netral
-    }
-    const percentage = ((current - previous) / previous) * 100;
-    if (percentage > 0) return { change: `+${percentage.toFixed(0)}%`, changeType: 'naik' };
-    if (percentage < 0) return { change: `${percentage.toFixed(0)}%`, changeType: 'turun' };
-    return { change: '0%', changeType: 'naik' };
+  if (previous === 0 || previous === null || previous === undefined) {
+    if (current > 0) return { change: 'Baru', changeType: 'naik' };
+    return { change: '-', changeType: 'naik' }; // Netral
+  }
+  const percentage = ((current - previous) / previous) * 100;
+  if (percentage > 0) return { change: `+${percentage.toFixed(0)}%`, changeType: 'naik' };
+  if (percentage < 0) return { change: `${percentage.toFixed(0)}%`, changeType: 'turun' };
+  return { change: '0%', changeType: 'naik' };
 };
 
 // Fungsi untuk memproses data jam tersibuk
@@ -233,95 +193,181 @@ export default function DashboardPage() {
   const [monthlyData, setMonthlyData] = useState([]);
   const [yearlyData, setYearlyData] = useState([]);
   const [busyHoursData, setBusyHoursData] = useState([]);
-const [currentDate, setCurrentDate] = useState('');
+  const [currentDate, setCurrentDate] = useState('');
+  const [isExporting, setIsExporting] = useState(false);
+  const [recentGuests, setRecentGuests] = useState([]);
 
-      useEffect(() => {
-          const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-          setCurrentDate(new Date().toLocaleDateString('id-ID', options));
-      }, []);
+  useEffect(() => {
+    const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    setCurrentDate(new Date().toLocaleDateString('id-ID', options));
+  }, []);
 
-    useEffect(() => {
-        const fetchDashboardData = async () => {
-            setIsLoading(true);
-            try {
-                // --- PENGAMBILAN DATA PERIODE SEKARANG & SEBELUMNYA ---
-                const today = new Date();
-                const yesterday = new Date(); yesterday.setDate(today.getDate() - 1);
-                const lastMonthDate = new Date(); lastMonthDate.setMonth(today.getMonth() - 1);
-                
-                const time = getTimeDetails(today);
-                const prevTime = {
-                    daily: getFormattedDate(yesterday),
-                    monthly: `${lastMonthDate.getFullYear()}-${String(lastMonthDate.getMonth() + 1).padStart(2, '0')}`,
-                    yearly: String(today.getFullYear() - 1),
-                };
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      setIsLoading(true);
+      try {
+        // --- PENGAMBILAN DATA PERIODE SEKARANG & SEBELUMNYA ---
+        const today = new Date();
+        const yesterday = new Date(); yesterday.setDate(today.getDate() - 1);
+        const lastMonthDate = new Date(); lastMonthDate.setMonth(today.getMonth() - 1);
 
-                // Definisikan semua referensi dokumen yang dibutuhkan
-                const refs = {
-                    today: doc(db, 'statistik_harian', time.dateString),
-                    yesterday: doc(db, 'statistik_harian', prevTime.daily),
-                    thisMonth: doc(db, 'statistik_bulanan', `${time.year}-${time.month}`),
-                    lastMonth: doc(db, 'statistik_bulanan', prevTime.monthly),
-                    thisYear: doc(db, 'statistik_tahunan', time.year),
-                    lastYear: doc(db, 'statistik_tahunan', prevTime.yearly),
-                    thisWeek: doc(db, 'statistik_mingguan', time.weekString),
-                };
-
-                // Ambil semua data secara paralel
-                const [
-                    todaySnap, yesterdaySnap, thisMonthSnap, lastMonthSnap, 
-                    thisYearSnap, lastYearSnap, thisWeekSnap
-                ] = await Promise.all(Object.values(refs).map(ref => getDoc(ref)));
-
-                // Ekstrak data total tamu dari setiap snapshot
-                const totals = {
-                    today: todaySnap.exists() ? todaySnap.data().total_tamu : 0,
-                    yesterday: yesterdaySnap.exists() ? yesterdaySnap.data().total_tamu : 0,
-                    thisMonth: thisMonthSnap.exists() ? thisMonthSnap.data().total_tamu : 0,
-                    lastMonth: lastMonthSnap.exists() ? lastMonthSnap.data().total_tamu : 0,
-                    thisYear: thisYearSnap.exists() ? thisYearSnap.data().total_tamu : 0,
-                    lastYear: lastYearSnap.exists() ? lastYearSnap.data().total_tamu : 0,
-                };
-
-                // Hitung perubahan persentase
-                const todayChange = calculatePercentageChange(totals.today, totals.yesterday);
-                const monthChange = calculatePercentageChange(totals.thisMonth, totals.lastMonth);
-                const yearChange = calculatePercentageChange(totals.thisYear, totals.lastYear);
-
-                const daysInMonth = new Date(parseInt(time.year), parseInt(time.month), 0).getDate();
-                const average = totals.thisMonth > 0 ? Math.ceil(totals.thisMonth / daysInMonth) : 0;
-
-                // Set state untuk kartu-kartu statistik
-                setCardData([
-                    { icon: UserIcon, title: "Tamu Hari Ini", value: totals.today, change: `${todayChange.change} vs kemarin`, changeType: todayChange.changeType },
-                    { icon: CalendarIcon, title: "Tamu Bulan Ini", value: totals.thisMonth, change: `${monthChange.change} vs bulan lalu`, changeType: monthChange.changeType },
-                    { icon: CalendarIcon, title: "Tamu Tahun Ini", value: totals.thisYear, change: `${yearChange.change} vs tahun lalu`, changeType: yearChange.changeType },
-                    { icon: ChartBarIcon, title: "Rata-Rata Harian", value: average, change: `(Bulan Ini)`, changeType: 'naik' },
-                ]);
-
-                // --- Proses dan set data untuk chart (tidak berubah) ---
-                const dailyFirestore = todaySnap.exists() ? todaySnap.data() : null;
-                const weeklyFirestore = thisWeekSnap.exists() ? thisWeekSnap.data() : null;
-                const monthlyFirestore = thisMonthSnap.exists() ? thisMonthSnap.data() : null;
-                const yearlyFirestore = thisYearSnap.exists() ? thisYearSnap.data() : null;
-
-                const processedDailyData = processChartData(dailyFirestore, 'daily');
-                setDailyData(processedDailyData);
-                setWeeklyData(processChartData(weeklyFirestore, 'weekly'));
-                setMonthlyData(processChartData(monthlyFirestore, 'monthly', parseInt(time.year), parseInt(time.month)));
-                setYearlyData(processChartData(yearlyFirestore, 'yearly'));
-                setBusyHoursData(processBusyHoursData(processedDailyData, 3));
-                
-            } catch (error) {
-                console.error("Gagal mengambil data dashboard:", error);
-            } finally {
-                setIsLoading(false);
-                setTimeout(() => setIsLoaded(true), 100); 
-            }
+        const time = getTimeDetails(today);
+        const prevTime = {
+          daily: getFormattedDate(yesterday),
+          monthly: `${lastMonthDate.getFullYear()}-${String(lastMonthDate.getMonth() + 1).padStart(2, '0')}`,
+          yearly: String(today.getFullYear() - 1),
         };
 
-        fetchDashboardData();
-    }, []);
+        // Definisikan semua referensi dokumen yang dibutuhkan
+        const refs = {
+          today: doc(db, 'statistik_harian', time.dateString),
+          yesterday: doc(db, 'statistik_harian', prevTime.daily),
+          thisMonth: doc(db, 'statistik_bulanan', `${time.year}-${time.month}`),
+          lastMonth: doc(db, 'statistik_bulanan', prevTime.monthly),
+          thisYear: doc(db, 'statistik_tahunan', time.year),
+          lastYear: doc(db, 'statistik_tahunan', prevTime.yearly),
+          thisWeek: doc(db, 'statistik_mingguan', time.weekString),
+        };
+
+        // Ambil semua data secara paralel
+        const [
+          todaySnap, yesterdaySnap, thisMonthSnap, lastMonthSnap,
+          thisYearSnap, lastYearSnap, thisWeekSnap
+        ] = await Promise.all(Object.values(refs).map(ref => getDoc(ref)));
+
+        // Ekstrak data total tamu dari setiap snapshot
+        const totals = {
+          today: todaySnap.exists() ? todaySnap.data().total_tamu : 0,
+          yesterday: yesterdaySnap.exists() ? yesterdaySnap.data().total_tamu : 0,
+          thisMonth: thisMonthSnap.exists() ? thisMonthSnap.data().total_tamu : 0,
+          lastMonth: lastMonthSnap.exists() ? lastMonthSnap.data().total_tamu : 0,
+          thisYear: thisYearSnap.exists() ? thisYearSnap.data().total_tamu : 0,
+          lastYear: lastYearSnap.exists() ? lastYearSnap.data().total_tamu : 0,
+        };
+
+        // Hitung perubahan persentase
+        const todayChange = calculatePercentageChange(totals.today, totals.yesterday);
+        const monthChange = calculatePercentageChange(totals.thisMonth, totals.lastMonth);
+        const yearChange = calculatePercentageChange(totals.thisYear, totals.lastYear);
+
+        const daysInMonth = new Date(parseInt(time.year), parseInt(time.month), 0).getDate();
+        const average = totals.thisMonth > 0 ? Math.ceil(totals.thisMonth / daysInMonth) : 0;
+
+        // Set state untuk kartu-kartu statistik
+        setCardData([
+          { icon: UserIcon, title: "Tamu Hari Ini", value: totals.today, change: `${todayChange.change} vs kemarin`, changeType: todayChange.changeType },
+          { icon: CalendarIcon, title: "Tamu Bulan Ini", value: totals.thisMonth, change: `${monthChange.change} vs bulan lalu`, changeType: monthChange.changeType },
+          { icon: CalendarIcon, title: "Tamu Tahun Ini", value: totals.thisYear, change: `${yearChange.change} vs tahun lalu`, changeType: yearChange.changeType },
+          { icon: ChartBarIcon, title: "Rata-Rata Harian", value: average, change: `(Bulan Ini)`, changeType: 'naik' },
+        ]);
+
+        // --- Proses dan set data untuk chart (tidak berubah) ---
+        const dailyFirestore = todaySnap.exists() ? todaySnap.data() : null;
+        const weeklyFirestore = thisWeekSnap.exists() ? thisWeekSnap.data() : null;
+        const monthlyFirestore = thisMonthSnap.exists() ? thisMonthSnap.data() : null;
+        const yearlyFirestore = thisYearSnap.exists() ? thisYearSnap.data() : null;
+
+        const processedDailyData = processChartData(dailyFirestore, 'daily');
+        setDailyData(processedDailyData);
+        setWeeklyData(processChartData(weeklyFirestore, 'weekly'));
+        setMonthlyData(processChartData(monthlyFirestore, 'monthly', parseInt(time.year), parseInt(time.month)));
+        setYearlyData(processChartData(yearlyFirestore, 'yearly'));
+        setBusyHoursData(processBusyHoursData(processedDailyData, 3));
+
+        // Fetch recent guests
+        const guestsRef = collection(db, "tamu");
+        const q = query(guestsRef, orderBy("createdAt", "desc"), limit(10));
+        const querySnapshot = await getDocs(q);
+        const guestsList = querySnapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data()
+        }));
+        setRecentGuests(guestsList);
+
+      } catch (error) {
+        console.error("Gagal mengambil data dashboard:", error);
+      } finally {
+        setIsLoading(false);
+        setTimeout(() => setIsLoaded(true), 100);
+      }
+    };
+
+    fetchDashboardData();
+  }, []);
+
+  // --- FUNGSI BARU UNTUK EKSPOR CSV ---
+  const handleExportCsv = () => {
+    setIsExporting(true);
+
+    const escapeCsvCell = (cell) => {
+      if (cell === null || cell === undefined) return '';
+      const cellString = String(cell);
+      if (cellString.includes(',') || cellString.includes('"') || cellString.includes('\n')) {
+        return `"${cellString.replace(/"/g, '""')}"`;
+      }
+      return cellString;
+    };
+
+    let csvContent = "";
+
+    // Bagian 1: Ringkasan Statistik
+    csvContent += "Ringkasan Statistik\n";
+    csvContent += "Deskripsi,Jumlah,Perbandingan\n";
+    cardData.forEach(card => {
+      csvContent += `${escapeCsvCell(card.title)},${escapeCsvCell(card.value)},${escapeCsvCell(card.change)}\n`;
+    });
+    csvContent += "\n"; // Baris kosong sebagai pemisah
+
+    // Bagian 2: Statistik Harian
+    csvContent += "Statistik Kunjungan Harian\n";
+    csvContent += "Jam,Jumlah Tamu\n";
+    dailyData.forEach(item => {
+      csvContent += `${item.jam},${item['Jumlah Tamu']}\n`;
+    });
+    csvContent += "\n";
+
+    // Bagian 3: Statistik Mingguan
+    csvContent += "Statistik Kunjungan Mingguan\n";
+    csvContent += "Hari,Jumlah Tamu\n";
+    weeklyData.forEach(item => {
+      csvContent += `${item.hari},${item['Jumlah Tamu']}\n`;
+    });
+    csvContent += "\n";
+
+    // Bagian 4: Jam Tersibuk
+    csvContent += "Jam Tersibuk Hari Ini\n";
+    csvContent += "Jam,Jumlah Tamu\n";
+    busyHoursData.forEach(item => {
+      csvContent += `${item.name},${item.value}\n`;
+    });
+    csvContent += "\n";
+
+    // Bagian 5: 10 Tamu Terakhir
+    csvContent += "10 Tamu Terakhir Hari Ini\n";
+    csvContent += "Nama Tamu,Asal/Instansi,Waktu Masuk\n";
+    recentGuests.forEach(guest => {
+      const entryTime = guest.createdAt?.toDate().toLocaleTimeString('id-ID', {
+        hour: '2-digit', minute: '2-digit', hour12: false
+      }) || 'N/A';
+      csvContent += `${escapeCsvCell(guest.nama_tamu)},${escapeCsvCell(guest.instansi)},${escapeCsvCell(entryTime)}\n`;
+    });
+
+    // Membuat dan mengunduh file
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const todayStr = new Date().toISOString().split('T')[0]; // Format YYYY-MM-DD
+    const filename = `Laporan_Statistik_Dashboard_${todayStr}.csv`;
+
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", filename);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    setIsExporting(false);
+  };
 
   //logic animasi pertama kali dimuat
   useEffect(() => {
@@ -349,13 +395,13 @@ const [currentDate, setCurrentDate] = useState('');
         </div>
 
         {/* Kartu Statistik */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                    {cardData.map((card, i) => (
-                        <div key={card.title} className={animationClass()} style={{ transitionDelay: `${i * 100}ms` }}>
-                           <StatCard {...card} />
-                        </div>
-                    ))}
-                </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          {cardData.map((card, i) => (
+            <div key={card.title} className={animationClass()} style={{ transitionDelay: `${i * 100}ms` }}>
+              <StatCard {...card} />
+            </div>
+          ))}
+        </div>
 
         {/* Konten Utama (Chart & Tabel) */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -394,7 +440,7 @@ const [currentDate, setCurrentDate] = useState('');
                       fill="url(#colorDaily)" // Ganti ID gradient agar cocok
                       strokeWidth={2}
                       isAnimationActive={true}
-                      animationDuration={1200}
+                      animationDuration={3000}
                     />
                   </AreaChart>
                 </ResponsiveContainer>
@@ -407,7 +453,7 @@ const [currentDate, setCurrentDate] = useState('');
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-xl font-semibold text-gray-800">Statistik Kunjungan Mingguan</h3>
                 <div className="flex space-x-2">
-                  <p className="px-3 py-1 text-sm bg-emerald-100 text-[#14b8a6] rounded-full font-semibold">Senin - Minggu</p>
+                  <p className="px-3 py-1 text-sm bg-emerald-100 text-[#14b8a6] rounded-full font-semibold">Minggu - Sabtu</p>
                 </div>
               </div>
               <div className="h-80 flex items-center justify-center text-slate-400">
@@ -431,7 +477,7 @@ const [currentDate, setCurrentDate] = useState('');
                       fill="url(#weeklydaily)" // Ganti ID gradient agar cocok
                       strokeWidth={2}
                       isAnimationActive={true}
-                      animationDuration={1200}
+                      animationDuration={3000}
                     />
                   </AreaChart>
                 </ResponsiveContainer>
@@ -462,7 +508,7 @@ const [currentDate, setCurrentDate] = useState('');
                     <XAxis dataKey="tanggal" type="number" domain={['dataMin', 'dataMax']} tick={{ fill: '#6b7280' }} fontSize={12} />
                     <YAxis tick={{ fill: '#6b7280' }} fontSize={12} />
                     <Tooltip content={<CustomTooltip labelPrefix="Tgl" />} />
-                    <Area type="monotone" dataKey="Jumlah Tamu" stroke="#0ea5e9" fill="url(#colorMonthly)" strokeWidth={2} isAnimationActive={true} animationDuration={1200} />
+                    <Area type="monotone" dataKey="Jumlah Tamu" stroke="#0ea5e9" fill="url(#colorMonthly)" strokeWidth={2} isAnimationActive={true} animationDuration={3000} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -500,7 +546,7 @@ const [currentDate, setCurrentDate] = useState('');
                       fill="url(#colorYearly)"
                       radius={[4, 4, 0, 0]}
                       isAnimationActive={true}
-                      animationDuration={1400}
+                      animationDuration={3000}
                     />
                   </BarChart>
                 </ResponsiveContainer>
@@ -517,11 +563,10 @@ const [currentDate, setCurrentDate] = useState('');
             >
               <h3 className="text-xl font-semibold text-gray-800 mb-4">Laporan & Aksi</h3>
               <div className="space-y-3">
-                <button className="w-full flex items-center justify-center px-4 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors font-semibold">
-                  <DocumentIcon className="w-5 h-5 mr-2" />
-                  Cetak Laporan (PDF)
-                </button>
-                <button className="w-full flex items-center justify-center px-4 py-3 bg-slate-600 text-white rounded-lg hover:bg-slate-700 transition-colors font-semibold">
+                <button
+                  onClick={handleExportCsv}
+                  disabled={isExporting}
+                  className="w-full flex items-center justify-center px-4 py-3 bg-slate-600 text-white rounded-lg hover:bg-slate-700 transition-colors font-semibold">
                   <ArrowDownTrayIcon className="w-5 h-5 mr-2" />
                   Ekspor ke CSV
                 </button>
@@ -574,7 +619,7 @@ const [currentDate, setCurrentDate] = useState('');
             </div>
 
             {/* Tabel Tamu Terakhir */}
-            <RecentGuestsWidget />
+            <RecentGuestsWidget recentGuests={recentGuests} />
 
           </div>
         </div>
@@ -583,116 +628,73 @@ const [currentDate, setCurrentDate] = useState('');
   );
 }
 
-// Komponen independen untuk menampilkan 10 tamu terakhir
-function RecentGuestsWidget() {
-  const [recentGuests, setRecentGuests] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchRecentGuests = async () => {
-      setIsLoading(true);
-      try {
-        const startOfToday = new Date();
-        startOfToday.setHours(0, 0, 0, 0); // Set ke 00:00:00 hari ini
-
-        const endOfToday = new Date();
-        endOfToday.setHours(23, 59, 59, 999); // Set ke 23:59:59 hari ini
-
-        // 2. Buat query ke koleksi 'tamu' dengan filter tanggal
-        const guestsRef = collection(db, "tamu");
-        const q = query(
-          guestsRef,
-          where("createdAt", ">=", startOfToday),
-          where("createdAt", "<=", endOfToday),   
-          orderBy("createdAt", "desc"),          
-          limit(10)                               
-        );
-
-        const querySnapshot = await getDocs(q);
-        
-        // 4. Ubah data dari Firestore menjadi format yang bisa ditampilkan
-        const guestsList = querySnapshot.docs.map(doc => {
-          const data = doc.data();
-          // Ubah Firestore Timestamp menjadi objek Date, lalu format waktunya
-          const entryTime = data.createdAt?.toDate().toLocaleTimeString('id-ID', {
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false
-          }) || 'N/A';
-          
-          return {
-            id: doc.id,
-            name: data.nama_tamu,
-            instansi: data.instansi,
-            time: `${entryTime} WIB`,
-          };
-        });
-
-        setRecentGuests(guestsList);
-
-      } catch (error) {
-        console.error("Gagal mengambil data tamu terakhir:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchRecentGuests();
-  }, []);
-
+// Komponen independen untuk menampilkan 10 tamu terakhir hari ini
+function RecentGuestsWidget({ recentGuests }) {
   const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
   const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
   const formattedDate = today.toLocaleString('id-ID', options);
 
-  // Tampilan saat loading
-  if (isLoading) {
-    return (
-      <div className="w-full bg-white rounded-2xl shadow-lg border border-slate-200/80 p-6">
-         <div className="flex justify-between items-center pb-4 border-b border-slate-200">
-            <h3 className="text-xl font-semibold text-gray-800">10 Tamu Terakhir</h3>
-         </div>
-         <div className="h-48 flex items-center justify-center">
-            <p className="text-slate-500">Memuat data tamu...</p>
-         </div>
-      </div>
-    );
-  }
+  // 🔹 Filter hanya tamu hari ini
+  const todayGuests = (recentGuests || [])
+    .filter((guest) => {
+      if (!guest.createdAt?.toDate) return false;
+      const guestDate = guest.createdAt.toDate();
+      guestDate.setHours(0, 0, 0, 0);
+      return guestDate.getTime() === today.getTime();
+    })
+    .sort((a, b) => b.createdAt.toDate() - a.createdAt.toDate()) // Urutkan dari yang terbaru
+    .slice(0, 10); // Ambil maksimal 10 tamu
 
-  // Tampilan jika tidak ada tamu
-  if (recentGuests.length === 0) {
+  // 🔸 Jika belum ada tamu hari ini
+  if (todayGuests.length === 0) {
     return (
       <div className="w-full bg-white rounded-2xl shadow-lg border border-slate-200/80 p-6 text-center">
-        <h3 className="text-xl font-semibold text-gray-800 mb-2">10 Tamu Terakhir</h3>
+        <h3 className="text-xl font-semibold text-gray-800 mb-2">10 Tamu Terakhir Hari Ini</h3>
         <p className="text-sm font-medium text-slate-500 mb-4">{formattedDate}</p>
-        <p className="text-slate-500">Belum ada tamu yang tercatat.</p>
+        <p className="text-slate-500">Belum ada tamu yang tercatat hari ini 💭</p>
       </div>
     );
   }
 
-  // Tampilan utama jika ada data
+  // 🔸 Tampilan utama jika ada data
   return (
     <div className="w-full bg-white rounded-2xl shadow-lg border border-slate-200/80 overflow-hidden">
       <div className="flex justify-between items-center p-6 border-b border-slate-200">
-        <h3 className="text-xl font-semibold text-gray-800">10 Tamu Terakhir</h3>
+        <h3 className="text-xl font-semibold text-gray-800">10 Tamu Terakhir Hari Ini</h3>
         <p className="text-sm font-medium text-slate-500">{formattedDate}</p>
       </div>
 
-      {/* Tampilan Mobile */}
+      {/* 📱 Tampilan Mobile */}
       <div className="md:hidden">
         <ul className="divide-y divide-slate-100">
-          {recentGuests.map((guest) => (
-            <li key={guest.id} className="p-4 hover:bg-slate-50 transition-colors duration-150">
-              <p className="font-semibold text-slate-800 text-base">{guest.name}</p>
-              <div className="mt-2 space-y-1 text-sm text-slate-600">
-                <p>{guest.instansi}</p>
-                <p>{guest.time}</p>
-              </div>
-            </li>
-          ))}
+          {todayGuests.map((guest) => {
+            const entryTime =
+              guest.createdAt?.toDate().toLocaleTimeString('id-ID', {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false,
+              }) || 'N/A';
+            return (
+              <li
+                key={guest.id}
+                className="p-4 hover:bg-slate-50 transition-colors duration-150"
+              >
+                <p className="font-semibold text-slate-800 text-base">
+                  {guest.nama_tamu}
+                </p>
+                <div className="mt-2 space-y-1 text-sm text-slate-600">
+                  <p>{guest.instansi}</p>
+                  <p>{entryTime}</p>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </div>
 
-      {/* Tampilan Desktop */}
+      {/* 💻 Tampilan Desktop */}
       <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-sm text-left text-gray-500">
           <thead className="text-xs text-gray-700 uppercase bg-slate-50">
@@ -703,19 +705,29 @@ function RecentGuestsWidget() {
             </tr>
           </thead>
           <tbody>
-            {recentGuests.map((guest) => (
-              <tr key={guest.id} className="bg-white border-b border-slate-100 hover:bg-slate-50 transition-colors duration-150">
-                <td scope="row" className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">
-                  {guest.name}
-                </td>
-                <td className="px-6 py-4 text-slate-600">
-                  {guest.instansi}
-                </td>
-                <td className="px-6 py-4 text-slate-600 text-right">
-                  {guest.time}
-                </td>
-              </tr>
-            ))}
+            {todayGuests.map((guest) => {
+              const entryTime =
+                guest.createdAt?.toDate().toLocaleTimeString('id-ID', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  hour12: false,
+                }) || 'N/A';
+              return (
+                <tr
+                  key={guest.id}
+                  className="bg-white border-b border-slate-100 hover:bg-slate-50 transition-colors duration-150"
+                >
+                  <td
+                    scope="row"
+                    className="px-6 py-4 font-medium text-gray-900 whitespace-nowrap"
+                  >
+                    {guest.nama_tamu}
+                  </td>
+                  <td className="px-6 py-4 text-slate-600">{guest.instansi}</td>
+                  <td className="px-6 py-4 text-slate-600 text-right">{entryTime}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

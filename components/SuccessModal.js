@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSelector } from 'react-redux';
 
 // Komponen Ikon tidak perlu diubah
 const CheckIcon = ({ className }) => (
@@ -8,6 +9,7 @@ const CheckIcon = ({ className }) => (
 );
 
 const SuccessModal = ({ isOpen, onClose, name }) => {
+  const { successMessage, qrLink, showQRCode } = useSelector((state) => state.settings.data);
   const [countdown, setCountdown] = useState(60);
 
   // Efek 1: Hanya untuk menjalankan timer (interval)
@@ -62,19 +64,22 @@ const SuccessModal = ({ isOpen, onClose, name }) => {
 
               <div className="mt-4 space-y-2 text-slate-600">
                 <p>Data kunjungan Anda telah berhasil direkam.</p>
-                <p>Untuk meningkatkan kualitas layanan kami, silakan isi survei pelayanan melalui kode QR di samping.</p>
+                <p>{successMessage}</p>
               </div>
             </div>
 
-            <div className="mt-8 flex-shrink-0 text-center md:mt-0">
-              <img
-                src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://docs.google.com/forms/d/1VFEliOLPwMp4yhnXTjhb_-zo59XDNVyuV4A5hl6Gmw8/viewform?pli=1&pli=1&edit_requested=true"
-                alt="QR Code Survei Pelayanan"
-                className="mx-auto h-40 w-40 rounded-lg border-4 border-slate-200"
-                onError={(e) => { e.currentTarget.src = "https://placehold.co/160x160/png?text=QR+SURVEY"; }}
-              />
-              <p className="mt-2 text-xs font-medium text-slate-500">Pindai untuk mengisi survei</p>
-            </div>
+            {showQRCode && (
+              <div className="mt-8 flex-shrink-0 text-center md:mt-0">
+                <img
+                  // [MODIFIKASI] Gunakan link dari Redux
+                  src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(qrLink)}`}
+                  alt="QR Code Survei Pelayanan"
+                  className="mx-auto h-40 w-40 rounded-lg border-4 border-slate-200"
+                  onError={(e) => { e.currentTarget.src = "https://placehold.co/160x160/png?text=QR+SURVEY"; }}
+                />
+                <p className="mt-2 text-xs font-medium text-slate-500">Pindai untuk mengisi survei</p>
+              </div>
+            )}
 
           </div>
         </div>

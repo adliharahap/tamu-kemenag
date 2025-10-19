@@ -2,6 +2,7 @@
 import { configureStore, combineReducers } from '@reduxjs/toolkit';
 import authReducer from './authSlice';
 import guestbookReducer from './guestBookLengthSlice';
+import settingsReducer from './settingsSlice'
 
 // 1. Import kebutuhan dari redux-persist
 import {
@@ -27,6 +28,7 @@ const persistConfig = {
 const rootReducer = combineReducers({
   auth: authReducer,
   guestbook: guestbookReducer,
+  settings: settingsReducer,
   // reducer lain...
 });
 

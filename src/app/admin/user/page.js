@@ -270,7 +270,7 @@ export default function UserManagementPage() {
 
     return (
         <div className="min-h-screen flex">
-            <div className="bg-slate-100 rounded-xl shadow-md overflow-hidden flex-1">
+            <div className="bg-slate-50 rounded-xl shadow-md overflow-hidden flex-1">
                 <div className="p-6 sm:p-8">
                     {/* --- HEADER --- */}
                     <div className="flex flex-col sm:flex-row justify-between sm:items-center mb-8">
@@ -278,18 +278,18 @@ export default function UserManagementPage() {
                             <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Management Pengguna</h1>
                             <p className="text-gray-500 mt-1">Kementerian Agama Kota Medan</p>
                         </div>
-                        <div className="text-sm sm:text-base text-gray-600 bg-gray-100 px-4 py-2 rounded-lg text-center mt-4 sm:mt-0">{currentDate}</div>
+                        <div className="text-sm sm:text-base text-black bg-gray-300 px-4 py-2 rounded-lg text-center mt-4 sm:mt-0">{currentDate}</div>
                     </div>
 
                     {/* --- SEARCH & FILTER CONTROLS --- */}
                     <div className="mb-4 flex flex-col sm:flex-row items-center gap-4">
                         <div className="relative w-full sm:flex-1 sm:w-auto">
-                            <input type="text" placeholder="Cari nama atau email" value={filterSearch} onChange={(e) => setFilterSearch(e.target.value)} className="w-full sm:max-w-[400px] pl-10 pr-4 py-2 border border-gray-600 rounded-lg text-slate-900 focus:border-gray-900 placeholder:text-slate-500"/>
+                            <input type="text" placeholder="Cari nama atau email" value={filterSearch} onChange={(e) => setFilterSearch(e.target.value)} className="w-full sm:max-w-[400px] pl-10 pr-4 py-2 border border-gray-600 rounded-lg text-slate-900 focus:border-gray-900 placeholder:text-slate-500 bg-white"/>
                             <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-900" />
                         </div>
                         <div className="w-full sm:w-auto">
                             {!isFilterVisible && (
-                                <button onClick={() => setIsFilterVisible(true)} className="flex items-center justify-center w-full bg-white text-emerald-600 border border-emerald-600 font-semibold py-2 px-4 rounded-lg hover:bg-emerald-50 transition duration-300">
+                                <button onClick={() => setIsFilterVisible(true)} className="flex items-center justify-center w-full bg-indigo-700 text-white border border-indigo-500 font-semibold py-2 px-4 rounded-lg hover:bg-indigo-600 transition duration-300">
                                     <FilterIcon className="h-5 w-5 mr-2" />
                                     Tambah Filter Data
                                 </button>
@@ -341,12 +341,12 @@ export default function UserManagementPage() {
                     <h2 className="text-xl font-bold text-gray-800 mb-4">Pengguna Belum Terverifikasi</h2>
                     <div className="overflow-x-auto">
                         <table className="min-w-full divide-y divide-gray-200">
-                            <thead className="bg-gray-50">
+                            <thead className="bg-indigo-700">
                                 <tr>
-                                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama Lengkap</th>
-                                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tanggal Pendaftaran</th>
-                                    <th scope="col" className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Nama Lengkap</th>
+                                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Status</th>
+                                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Tanggal Pendaftaran</th>
+                                    <th scope="col" className="px-6 py-3 text-center text-xs font-medium text-white uppercase tracking-wider">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody className="bg-white divide-y divide-gray-200">
@@ -363,7 +363,7 @@ export default function UserManagementPage() {
                                         </td>
                                     </tr>
                                 )) : (
-                                    <tr><td colSpan="3" className="px-6 py-4 text-center text-gray-500">Tidak ada pengguna yang belum terverifikasi.</td></tr>
+                                    <tr><td colSpan="4" className="px-6 py-4 text-center text-gray-500">Tidak ada pengguna yang belum terverifikasi.</td></tr>
                                 )}
                             </tbody>
                         </table>

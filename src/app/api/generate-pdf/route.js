@@ -1,0 +1,46 @@
+import { NextResponse } from "next/server";
+import ReactPDF from "@react-pdf/renderer";
+import { GenerateBukuTamuPdf } from "@/app/pdf/ExportBukuTamuPdf";
+
+export async function POST(request) {
+  try {
+    const body = await request.json();
+    // Ambil semua properti yang dikirim dari frontend
+    const { dataTamu, tanggalFilter, alamat, pdfOrientation } = body;
+
+    const logoSrc = `${process.env.NEXT_PUBLIC_APP_URL}/logo3.png`;
+    // Pastikan Anda mengatur NEXT_PUBLIC_APP_URL di file .env.local
+    // Contoh: NEXT_PUBLIC_APP_URL=http://localhost:3000
+
+    if (!dataTamu || !tanggalFilter || !alamat || !pdfOrientation) {
+      return NextResponse.json({ message: "Data tidak lengkap" }, { status: 400 });
+    }
+
+    // Render komponen React menjadi stream PDF
+    const pdfStream = await ReactPDF.renderToStream(
+      <GenerateBukuTamuPdf
+        logoSrc={logoSrc}
+        dataTamu={dataTamu}
+        tanggalFilter={tanggalFilter}
+        alamat={alamat}
+        orientation={pdfOrientation} // Teruskan orientasi ke komponen
+      />
+    );
+
+    const response = new Response(pdfStream, {
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `inline; filename="laporan-buku-tamu.pdf"`,
+      },
+    });
+
+    return response;
+
+  } catch (error) {
+    console.error("Gagal membuat PDF:", error);
+    return NextResponse.json(
+      { message: "Terjadi kesalahan saat membuat PDF" },
+      { status: 500 }
+    );
+  }
+}

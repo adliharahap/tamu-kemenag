@@ -1,6 +1,8 @@
 "use client";
 
 import React from 'react';
+import Link from 'next/link'; // Menggunakan Link dari Next.js untuk navigasi yang lebih baik
+import Navbar from '../../components/Navbar';
 
 // SVG Icon untuk halaman 404 (Link terputus)
 const BrokenLinkIcon = ({ className }) => (
@@ -47,35 +49,42 @@ const HomeIcon = ({ className }) => (
 
 export default function NotFoundPage() {
   return (
-    <main className="min-h-screen w-full flex items-center justify-center bg-gray-900 text-gray-200 font-sans p-4">
+    // --- PERUBAHAN: Background dan warna teks utama ---
+    <main className="min-h-screen w-full flex items-center justify-center bg-slate-100 text-slate-800 font-poppins p-4">
+      <Navbar />
       {/* Background Gradient Shapes */}
       <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0">
-        <div className="absolute top-[-20%] left-[-10%] w-[500px] h-[500px] bg-purple-600/20 rounded-full filter blur-3xl animate-blob"></div>
-        <div className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] bg-indigo-600/20 rounded-full filter blur-3xl animate-blob animation-delay-4000"></div>
+        {/* --- PERUBAHAN: Warna gradien disesuaikan untuk light mode --- */}
+        <div className="absolute top-[-20%] left-[-10%] w-[500px] h-[500px] bg-emerald-500/10 rounded-full filter blur-3xl animate-blob"></div>
+        <div className="absolute bottom-[-20%] right-[-10%] w-[500px] h-[500px] bg-teal-500/10 rounded-full filter blur-3xl animate-blob animation-delay-4000"></div>
       </div>
       
       <div className="relative z-10 text-center flex flex-col items-center">
-        <div className="bg-slate-800/50 border border-slate-700 p-4 rounded-full mb-6">
-            <BrokenLinkIcon className="w-16 h-16 text-indigo-400" />
+        {/* --- PERUBAHAN: Warna kontainer ikon dan ikon --- */}
+        <div className="bg-white/60 border border-slate-200 backdrop-blur-sm p-4 rounded-full mb-6">
+            <BrokenLinkIcon className="w-16 h-16 text-emerald-600" />
         </div>
         
-        <h1 className="text-7xl md:text-9xl font-black bg-clip-text text-transparent bg-gradient-to-b from-white to-gray-500 mb-2">
+        {/* --- PERUBAHAN: Warna gradien teks untuk "404" --- */}
+        <h1 className="text-7xl md:text-9xl font-black bg-clip-text text-transparent bg-gradient-to-b from-slate-900 to-slate-600 mb-2">
             404
         </h1>
-        <h2 className="text-2xl md:text-3xl font-bold text-white mb-4">
+        {/* --- PERUBAHAN: Warna teks judul dan paragraf --- */}
+        <h2 className="text-2xl md:text-3xl font-bold text-slate-800 mb-4">
             Halaman Tidak Ditemukan
         </h2>
-        <p className="max-w-md text-gray-400 mb-8">
+        <p className="max-w-md text-slate-500 mb-8">
             Maaf, halaman yang Anda cari tidak ada atau mungkin telah dipindahkan.
         </p>
         
-        <a
+        {/* --- PERUBAHAN: Warna tombol dan menggunakan <Link> dari Next.js --- */}
+        <Link
           href="/"
-          className="flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-3 rounded-lg shadow-lg transition-transform transform hover:scale-105 duration-300"
+          className="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-6 py-3 rounded-lg shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/40 transition-all transform hover:scale-105 duration-300"
         >
           <HomeIcon className="w-5 h-5" />
           <span>Kembali ke Beranda</span>
-        </a>
+        </Link>
       </div>
     </main>
   );

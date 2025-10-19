@@ -76,12 +76,12 @@ useEffect(() => {
 
           {/* Mobile Sidebar */}
           <div className={`fixed inset-y-0 left-0 z-50 flex w-full max-w-xs transform transition-transform duration-300 ease-in-out lg:hidden ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}>
-            <SidebarContent onClose={() => setSidebarOpen(false)} user={user} navigation={navigation} />
+             <SidebarContent onClose={() => setSidebarOpen(false)} user={user} navigation={navigation} onLogout={() => setIsLogout(true)} />
           </div>
 
           {/* Desktop Sidebar */}
           <div className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-72 lg:flex-col">
-            <SidebarContent user={user} navigation={navigation} isLogout={() => setIsLogout(true)} />
+             <SidebarContent user={user} navigation={navigation} onLogout={() => setIsLogout(true)} />
           </div>
 
           <div className="lg:pl-72">

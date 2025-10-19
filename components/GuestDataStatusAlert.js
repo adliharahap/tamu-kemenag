@@ -53,15 +53,6 @@ function GuestDataStatusAlert({ status, totalGuests, onClearData}) {
                 <p className="text-sm">Total data tamu: {totalGuests.toLocaleString()}</p>
             </div>
 
-            <div className="flex w-full sm:w-auto flex-shrink-0 items-center justify-center gap-3 mt-3 sm:mt-0">
-                <button
-                    onClick={onClearData}
-                    // Responsif: w-full di mobile, sm:w-auto di layar lebih besar
-                    className={`w-full sm:w-auto rounded-md px-3 py-1.5 text-sm font-semibold text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 transition-colors ${buttonClasses}`}
-                >
-                    Bersihkan Data
-                </button>
-            </div>
         </div>
     );
 }

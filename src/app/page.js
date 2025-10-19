@@ -8,9 +8,10 @@ import SuccessModal from '../../components/SuccessModal';
 import { useSelector } from 'react-redux';
 import GuestDataStatusAlert from '../../components/GuestDataStatusAlert';
 import LimitReachedAlert from '../../components/LimitReachedAlert';
+import LoadingScreen from './LoadingPage';
 
 export default function GuestPage() {
-
+  const { data: settings, status: settingsStatus } = useSelector((state) => state.settings);
   const backgroundImages = [
     'https://streetviewpixels-pa.googleapis.com/v1/thumbnail?cb_client=maps_sv.tactile&w=900&h=600&pitch=-3.538161937591795&panoid=yir4b8Uukd_jtsGAKBN1pQ&yaw=323.0178395330754',
     'https://images.unsplash.com/photo-1619252584172-a83a949b6efd?q=80&w=774&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
@@ -43,16 +44,23 @@ export default function GuestPage() {
     setSubmittedGuestName('');
   }, []);
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentImageIndex(prevIndex => (prevIndex + 1) % backgroundImages.length);
-    }, 10000);
-
-    return () => clearInterval(interval);
-  }, []);
-
   const handleAlertClose = () => {
     setIsGuestAlertOpen(false);
+  }
+
+  useEffect(() => {
+    // Pastikan wallpapers dan delay sudah ada sebelum menjalankan interval
+    if (settings.wallpapers?.length > 0 && settings.wallpaperDelay > 0) {
+      const interval = setInterval(() => {
+        setCurrentImageIndex(prevIndex => (prevIndex + 1) % settings.wallpapers.length);
+      }, settings.wallpaperDelay * 1000); // Gunakan delay dari Redux
+  
+      return () => clearInterval(interval);
+    }
+  }, [settings.wallpapers, settings.wallpaperDelay]);
+
+  if (settingsStatus === 'loading' || settingsStatus === 'idle') {
+    return <LoadingScreen />;
   }
 
   return (
@@ -93,11 +101,11 @@ export default function GuestPage() {
       <main className="relative min-h-screen w-full font-poppins antialiased overflow-x-hidden">
         <MenuGuest />
         <div className="absolute inset-0">
-          {backgroundImages.map((src, index) => (
+          {(settings.wallpapers || []).map((src, index) => (
             <img
               key={index}
               src={src}
-              alt="Gedung Pemerintahan"
+              alt="Latar Belakang Gedung Pemerintahan"
               className={`h-full w-full object-cover absolute inset-0 transition-opacity duration-[2000ms] ease-in-out ${index === currentImageIndex ? 'opacity-100' : 'opacity-0'}`}
             />
           ))}

@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useSelector, useDispatch } from 'react-redux';
+import { handleLogout } from '../utils/handleLogOut';
+import { useRouter } from 'next/navigation';
 // import { logoutAction } from '../path/to/your/authSlice';
 
 // --- Komponen Ikon (Heroicons) ---
@@ -21,6 +23,7 @@ const SignOutIcon = (props) => (
 const MenuGuest = () => {
   const [isMenuOpen, setMenuOpen] = useState(false);
   const { user, loading } = useSelector((state) => state.auth);
+  const route = useRouter();
   // const dispatch = useDispatch();
 
   const menuRef = useRef(null);
@@ -37,12 +40,6 @@ const MenuGuest = () => {
   }, []);
 
   const toggleMenu = () => setMenuOpen(!isMenuOpen);
-
-  const handleSignOut = () => {
-    // dispatch(logoutAction());
-    setMenuOpen(false);
-    console.log("Signing out...");
-  };
 
   return (
     <nav className="fixed w-full z-20 top-0 start-0 bg-white/80 md:bg-transparent">
@@ -109,7 +106,7 @@ const MenuGuest = () => {
                         <span>Go to Dashboard</span>
                       </Link>
                       <button
-                        onClick={handleSignOut}
+                        onClick={() => {handleLogout(route)}}
                         className="w-full flex items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
                       >
                         <SignOutIcon className="h-5 w-5" />

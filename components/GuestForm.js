@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { db, auth } from '../utils/firebase';
 import { doc, runTransaction, collection, serverTimestamp, increment } from "firebase/firestore";
+import { useSelector } from 'react-redux';
 
 // --- Komponen Ikon untuk setiap input field ---
 const UserIcon = ({ className }) => (
@@ -66,6 +67,7 @@ const GuestForm = ({ onFormSuccess, isReachLimit, setAlertLimit }) => {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const { user} = useSelector((state) => state.auth);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -115,6 +117,15 @@ const GuestForm = ({ onFormSuccess, isReachLimit, setAlertLimit }) => {
       return;
     }
 
+    if (!user) {
+      setErrorMessage('Terjadi Error terhadap data user, melakukan reload halaman website...');
+      setTimeout(() => {
+        setErrorMessage('');
+        window.location.reload();
+      }, 3000);
+      return;
+    }
+
     setIsSubmitting(true);
     setErrorMessage('');
 
@@ -151,7 +162,7 @@ const GuestForm = ({ onFormSuccess, isReachLimit, setAlertLimit }) => {
           no_hp: formData.noHp,
           instansi: formData.instansi,
           keperluan: formData.keperluan,
-          diinput_oleh: 'guest_form',
+          diinput_oleh: user.uid,
           createdAt: serverTimestamp()
         };
         transaction.set(doc(tamuCollectionRef), newTamuData);
@@ -236,33 +247,33 @@ const GuestForm = ({ onFormSuccess, isReachLimit, setAlertLimit }) => {
           </p>
         </div>
 
-        <form className="p-6 space-y-4" onSubmit={handleSubmit} noValidate>
+        <form className="p-6 space-y-4" onSubmit={handleSubmit} noValidate autoComplete="off">
           <div>
             <label htmlFor="namaTamu" className={labelClass}>Nama Lengkap <span className="text-red-500">*</span></label>
             <div className="relative">
               <UserIcon className={iconClass} />
-              <input maxLength={30} id="namaTamu" name="namaTamu" type="text" required className="peer block w-full border border-slate-300 rounded-lg p-2.5 pl-10 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm transition" placeholder="Masukan nama anda" value={formData.namaTamu} onChange={handleChange} onKeyDown={handleKeyDown} />
+              <input maxLength={30} id="namaTamu" name="namaTamu" type="text" required autoComplete="off" className="peer block w-full border border-slate-300 rounded-lg p-2.5 pl-10 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm transition" placeholder="Masukan nama anda" value={formData.namaTamu} onChange={handleChange} onKeyDown={handleKeyDown} />
             </div>
           </div>
           <div>
             <label htmlFor="noHp" className={labelClass}>Nomor Handphone <span className="text-red-500">*</span></label>
             <div className="relative">
               <PhoneIcon className={iconClass} />
-              <input maxLength={16} id="noHp" name="noHp" type="tel" inputMode="numeric" required className="peer block w-full border border-slate-300 rounded-lg p-2.5 pl-10 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm transition" placeholder="Contoh: 081234567890" value={formData.noHp} onChange={handleChange} onKeyDown={handleKeyDown} />
+              <input maxLength={16} id="noHp" name="noHp" type="tel" inputMode="numeric" required autoComplete="off" className="peer block w-full border border-slate-300 rounded-lg p-2.5 pl-10 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm transition" placeholder="Contoh: 081234567890" value={formData.noHp} onChange={handleChange} onKeyDown={handleKeyDown} />
             </div>
           </div>
           <div>
             <label htmlFor="instansi" className={labelClass}>Asal / Instansi <span className="text-red-500">*</span></label>
             <div className="relative">
               <BuildingIcon className={iconClass} />
-              <input maxLength={50} id="instansi" name="instansi" type="text" required className="peer block w-full border border-slate-300 rounded-lg p-2.5 pl-10 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm transition" placeholder="Contoh: Kementrian Agama Kota Medan" value={formData.instansi} onChange={handleChange} onKeyDown={handleKeyDown} />
+              <input maxLength={50} id="instansi" name="instansi" type="text" required autoComplete="off" className="peer block w-full border border-slate-300 rounded-lg p-2.5 pl-10 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm transition" placeholder="Contoh: Kementrian Agama Kota Medan" value={formData.instansi} onChange={handleChange} onKeyDown={handleKeyDown} />
             </div>
           </div>
           <div>
             <label htmlFor="keperluan" className={labelClass}>Keperluan <span className="text-red-500">*</span></label>
             <div className="relative">
               <DocumentTextIcon className={`${iconClass} top-4 -translate-y-0`} />
-              <textarea maxLength={100} id="keperluan" name="keperluan" rows="3" required className="peer block w-full border border-slate-300 rounded-lg p-2.5 pl-10 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm transition resize-none" placeholder="Jelaskan tujuan kunjungan Anda secara singkat..." value={formData.keperluan} onChange={handleChange} onKeyDown={handleKeyDown}></textarea>
+              <textarea maxLength={100} id="keperluan" name="keperluan" rows="3" required autoComplete="off" className="peer block w-full border border-slate-300 rounded-lg p-2.5 pl-10 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 sm:text-sm transition resize-none" placeholder="Jelaskan tujuan kunjungan Anda secara singkat..." value={formData.keperluan} onChange={handleChange} onKeyDown={handleKeyDown}></textarea>
             </div>
           </div>
           <div>

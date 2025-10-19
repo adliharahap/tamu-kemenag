@@ -14,6 +14,7 @@ import { DeleteGuestModal } from './components/DeleteGuestModal';
 import { EditGuestModal } from './components/EditGuestModal';
 import { useSelector } from 'react-redux';
 import GuestDataStatusAlert from '../../../../components/GuestDataStatusAlert';
+import ExportGuestbookModal from '../../../../components/ExportGuestbookModal';
 
 // --- MAIN COMPONENT ---
 export default function GuestBookPage() {
@@ -23,6 +24,7 @@ export default function GuestBookPage() {
    const [currentDate, setCurrentDate] = useState(''); 
     const [selectedGuests, setSelectedGuests] = useState([]);
     const { user } = useSelector((state) => state.auth);
+    const [isModalCetak, setIsModalCetak] = useState(false);
 
     // --- Filter and Search State ---
     const [filterSearch, setFilterSearch] = useState("");
@@ -235,7 +237,7 @@ export default function GuestBookPage() {
             setIsModalDeleteGuestOpen(false);
         } catch (error) {
             console.error("Error deleting guest(s):", error);
-            alert("Gagal menghapus tamu: " + error.message);
+            alert("Gagal menghapus tamu: Hanya Admin atau Owner yang dapat menghapus data, error: " + error.message);
         }
     };
 
@@ -318,7 +320,7 @@ export default function GuestBookPage() {
                 onSave={handleUpdatedGuest}
                 guestData={editGuestData}
             />
-            <div className="bg-slate-100 shadow-md overflow-hidden flex-1 rounded-xl">
+            <div className="bg-slate-50 shadow-md overflow-hidden flex-1 rounded-xl">
                 <div className="p-6 sm:p-8">
                     {/* --- HEADER --- */}
                     <div className="flex flex-col sm:flex-row justify-between sm:items-center mb-8">
@@ -326,7 +328,7 @@ export default function GuestBookPage() {
                             <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Buku Tamu Digital</h1>
                             <p className="text-gray-500 mt-1">Kementerian Agama Kota Medan</p>
                         </div>
-                        <div className="text-sm sm:text-base text-gray-600 bg-gray-100 px-4 py-2 rounded-lg text-center mt-4 sm:mt-0">
+                        <div className="text-sm sm:text-base text-black bg-gray-300 px-4 py-2 rounded-lg text-center mt-4 sm:mt-0">
                             {currentDate}
                         </div>
                     </div>
@@ -342,13 +344,13 @@ export default function GuestBookPage() {
                                     setFilterSearch(e.target.value);
                                     setCurrentPage(1);
                                 }}
-                                className="w-full sm:max-w-[400px] pl-10 pr-4 py-2 border border-gray-600 rounded-lg text-slate-900 focus:border-gray-900 placeholder:text-slate-500"
+                                className="w-full sm:max-w-[400px] pl-10 pr-4 py-2 border border-gray-600 rounded-lg text-slate-900 focus:border-gray-900 placeholder:text-slate-500 bg-white"
                             />
                             <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-900" />
                         </div>
                         <div className="w-full sm:w-auto">
                             {!isFilterVisible && (
-                                <button onClick={() => setIsFilterVisible(true)} className="flex items-center justify-center w-full bg-white text-emerald-600 border border-emerald-600 font-semibold py-2 px-4 rounded-lg hover:bg-emerald-50 transition duration-300">
+                                <button onClick={() => setIsFilterVisible(true)} className="flex items-center justify-center w-full bg-indigo-700 text-white border border-indigo-500 font-semibold py-2 px-4 rounded-lg hover:bg-indigo-600 transition duration-300">
                                     <FilterIcon className="h-5 w-5 mr-2" />
                                     Tambah Filter Data
                                 </button>
@@ -438,7 +440,9 @@ export default function GuestBookPage() {
                             <div className="text-sm text-gray-600">
                                 Menampilkan <span className="font-medium">{filteredGuests.length > 0 ? indexOfFirstGuest + 1 : 0}</span> - <span className="font-medium">{Math.min(indexOfLastGuest, filteredGuests.length)}</span> dari <span className="font-medium">{filteredGuests.length}</span> hasil
                             </div>
-                            <button onClick={handlePrint} className="flex items-center text-sm bg-gray-100 text-gray-700 font-semibold py-2 px-3 rounded-lg hover:bg-gray-200 transition duration-300">
+                            <button 
+                                onClick={() => setIsModalCetak(true)} 
+                                className="flex items-center text-sm bg-red-600 text-white font-semibold py-2 px-3 rounded-lg hover:bg-red-700 transition duration-300">
                                 <PrintIcon className="h-4 w-4 mr-2" />
                                 Cetak
                             </button>
@@ -447,6 +451,14 @@ export default function GuestBookPage() {
                     </div>
                 </div>
             </div>
+
+            <ExportGuestbookModal
+                isOpen={isModalCetak} 
+                guests={currentGuests}
+                formatDate={formatDate}
+                activeFilters={activeFilters}
+                onClose={() => setIsModalCetak(false)} 
+            />
         </div>
     )
 }
