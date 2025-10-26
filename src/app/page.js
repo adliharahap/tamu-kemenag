@@ -65,6 +65,8 @@ export default function GuestPage() {
 
   return (
     <>
+      <MenuGuest />
+      
       <SuccessModal 
         isOpen={isModalOpen}
         name={submittedGuestName}
@@ -99,7 +101,6 @@ export default function GuestPage() {
         }
       `}</style>
       <main className="relative min-h-screen w-full font-poppins antialiased overflow-x-hidden">
-        <MenuGuest />
         <div className="absolute inset-0">
           {(settings.wallpapers || []).map((src, index) => (
             <img

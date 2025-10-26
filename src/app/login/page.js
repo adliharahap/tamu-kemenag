@@ -1,13 +1,9 @@
 "use client"; // Diperlukan agar Firebase dan hooks Next.js/React berjalan di browser
 
 import React from 'react';
-import { useRouter } from "next/navigation";
-import { useDispatch } from 'react-redux';
-import { doc, getDoc } from 'firebase/firestore';
-import { loginWithGoogleAndSaveToRedux } from '../../../utils/loginWithGoogleAndSave';
-import { db } from '../../../utils/firebase';
-import { setUser } from '../../../store/authSlice';
 import Navbar from '../../../components/Navbar';
+import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import { auth } from '../../../utils/firebase';
 
 // --- SVG Ikon untuk Google ---
 const GoogleIcon = ({ className }) => (
@@ -26,44 +22,24 @@ const GoogleIcon = ({ className }) => (
 );
 
 export default function LoginPage() {
-    const router = useRouter();
-    const dispatch = useDispatch();
 
-    const loginWithGoogle = async () => {
+const loginWithGoogle = async () => {
+        // Logika fungsi ini sekarang SANGAT sederhana
+        const provider = new GoogleAuthProvider();
         try {
-            const userData = await loginWithGoogleAndSaveToRedux(dispatch);
-
-            // 🔹 Ambil ulang status terbaru dari Firestore
-            const userRef = doc(db, "users", userData.uid);
-            const docSnap = await getDoc(userRef);
-
-            if (docSnap.exists()) {
-                const latestData = docSnap.data();
-
-                // 🔹 Buat salinan data yang aman untuk serialisasi
-                const safeData = {
-                    ...latestData,
-                    registeredAt: latestData.registeredAt?.toDate
-                        ? latestData.registeredAt.toDate().toISOString()
-                        : new Date().toISOString(),
-                };
-
-                dispatch(setUser(safeData));
-
-                // Arahkan pengguna berdasarkan status verifikasi
-                if (safeData.status === "verified") {
-                    router.replace("/");
-                } else {
-                    router.replace("/not-verified");
-                }
-            } else {
-                // Jika dokumen pengguna tidak ada, arahkan ke halaman not-verified
-                router.replace("/not-verified");
-            }
+            // Cukup panggil signInWithPopup dan biarkan AuthListener melakukan sisanya
+            await signInWithPopup(auth, provider);
+            
+            // 🛑 TIDAK ADA LAGI getDoc, dispatch, atau router.replace DI SINI!
+            // Semua logika itu sudah ditangani oleh AuthListener secara global.
+            
         } catch (error) {
-            console.error("Login gagal:", error);
-            // Ganti alert dengan notifikasi yang lebih ramah pengguna jika memungkinkan
-            alert("Login gagal. Silakan coba lagi.");
+            // Tangani error yang spesifik terjadi saat popup muncul
+            // Contoh: pengguna menutup popup, atau popup diblokir browser
+            console.error("Gagal saat proses sign-in popup:", error);
+            if (error.code !== 'auth/popup-closed-by-user') {
+                 alert("Gagal melakukan login. Pastikan popup tidak diblokir dan coba lagi.");
+            }
         }
     };
 

@@ -379,7 +379,7 @@ export default function ExportGuestbookModal({ isOpen, onClose, guests, formatDa
                                             <label className={`selection-option ${pdfOrientation === 'landscape' ? 'is-selected' : ''}`}>
                                                 <input type="radio" name="orientation" value="landscape" checked={pdfOrientation === 'landscape'} onChange={(e) => setPdfOrientation(e.target.value)} className="sr-only" />
                                                 <IconFileLandscape />
-                                                <span className="ml-3 font-medium text-gray-700">Lanskap</span>
+                                                <span className="ml-3 font-medium text-gray-700">landscape</span>
                                             </label>
                                         </div>
                                     </div>

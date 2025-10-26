@@ -42,7 +42,7 @@ const MenuGuest = () => {
   const toggleMenu = () => setMenuOpen(!isMenuOpen);
 
   return (
-    <nav className="fixed w-full z-20 top-0 start-0 bg-white/80 md:bg-transparent">
+    <nav className="fixed w-full z-50 top-0 start-0 bg-white/80 md:bg-transparent">
       <div className="w-full px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           
