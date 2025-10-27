@@ -440,7 +440,7 @@ export default function DashboardPage() {
                       fill="url(#colorDaily)" // Ganti ID gradient agar cocok
                       strokeWidth={2}
                       isAnimationActive={true}
-                      animationDuration={1200}
+                      animationDuration={1000}
                     />
                   </AreaChart>
                 </ResponsiveContainer>
@@ -477,7 +477,7 @@ export default function DashboardPage() {
                       fill="url(#weeklydaily)" // Ganti ID gradient agar cocok
                       strokeWidth={2}
                       isAnimationActive={true}
-                      animationDuration={1200}
+                      animationDuration={1000}
                     />
                   </AreaChart>
                 </ResponsiveContainer>
@@ -508,7 +508,7 @@ export default function DashboardPage() {
                     <XAxis dataKey="tanggal" type="number" domain={['dataMin', 'dataMax']} tick={{ fill: '#6b7280' }} fontSize={12} />
                     <YAxis tick={{ fill: '#6b7280' }} fontSize={12} />
                     <Tooltip content={<CustomTooltip labelPrefix="Tgl" />} />
-                    <Area type="monotone" dataKey="Jumlah Tamu" stroke="#0ea5e9" fill="url(#colorMonthly)" strokeWidth={2} isAnimationActive={true} animationDuration={1200} />
+                    <Area type="monotone" dataKey="Jumlah Tamu" stroke="#0ea5e9" fill="url(#colorMonthly)" strokeWidth={2} isAnimationActive={true} animationDuration={1000} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -546,7 +546,7 @@ export default function DashboardPage() {
                       fill="url(#colorYearly)"
                       radius={[4, 4, 0, 0]}
                       isAnimationActive={true}
-                      animationDuration={1200}
+                      animationDuration={1000}
                     />
                   </BarChart>
                 </ResponsiveContainer>
@@ -599,7 +599,7 @@ export default function DashboardPage() {
                         fill="#8884d8"
                         paddingAngle={2}
                         isAnimationActive={true}
-                        animationDuration={1200}
+                        animationDuration={1000}
                         labelLine={false}
                         label={({ name, percent }) =>
                           `Jam ${name} (${(percent * 100).toFixed(0)}%)`

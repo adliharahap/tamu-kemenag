@@ -1,4 +1,4 @@
-"use client";
+"use client"; // Diperlukan agar Firebase dan hooks Next.js/React berjalan di browser
 
 import React, { useState, useEffect } from 'react';
 import Link from "next/link";
@@ -29,7 +29,6 @@ function classNames(...classes) {
 }
 
 // --- Komponen Utama Sidebar ---
-// --- PERUBAHAN: Nama komponen diubah agar konsisten dengan pemanggilan ---
 export default function SidebarContent({ navigation, user, onClose, onLogout }) {
     const pathname = usePathname();
     const [isMounted, setIsMounted] = useState(false);
@@ -77,6 +76,7 @@ export default function SidebarContent({ navigation, user, onClose, onLogout }) 
                                     <li key={item.name} className={animationClass()} style={{transitionDelay: `${200 + index * 50}ms`}}>
                                         <Link
                                             href={item.href}
+                                            onClick={onClose}
                                             className={classNames(
                                                 isActive
                                                     ? 'bg-slate-800 text-white'
@@ -94,7 +94,11 @@ export default function SidebarContent({ navigation, user, onClose, onLogout }) 
                     </li>
                     <li className={`mt-auto ${animationClass('500ms')}`}>
                         <button
-                            onClick={onLogout}
+                            onClick={() => {
+                                onLogout(); // Panggil fungsi logout
+                                onClose && onClose(); // Panggil onClose jika ada (untuk mobile)
+                            }}
+                            // =========================================
                             className="group w-full -mx-2 flex gap-x-3 rounded-md p-2 text-sm font-semibold leading-6 text-gray-400 hover:bg-slate-700/40 hover:text-red-500 transition-all duration-200"
                         >
                             <LogoutIcon className="h-6 w-6 shrink-0" aria-hidden="true" />

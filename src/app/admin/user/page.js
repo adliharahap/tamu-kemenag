@@ -79,7 +79,7 @@ export default function UserManagementPage() {
 
     // --- Pagination State ---
     const [currentPage, setCurrentPage] = useState(1);
-    const usersPerPage = 5;
+    const usersPerPage = 10;
     const [unverifiedCurrentPage, setUnverifiedCurrentPage] = useState(1);
     const unverifiedUsersPerPage = 3;
 

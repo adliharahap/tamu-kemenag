@@ -1,16 +1,18 @@
 "use client"; // Diperlukan agar Firebase dan hooks Next.js/React berjalan di browser
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Navbar from '../../../components/Navbar';
-import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup } from 'firebase/auth';
 import { auth } from '../../../utils/firebase';
+import { useRouter } from 'next/navigation';
+import LoadingScreen from '../LoadingPage';
 
 // --- SVG Ikon untuk Google ---
 const GoogleIcon = ({ className }) => (
-    <svg 
-        xmlns="http://www.w3.org/2000/svg" 
-        viewBox="0 0 48 48" 
-        width="24px" 
+    <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 48 48"
+        width="24px"
         height="24px"
         className={className}
     >
@@ -22,26 +24,54 @@ const GoogleIcon = ({ className }) => (
 );
 
 export default function LoginPage() {
+    const router = useRouter();
+    const [isLoading, setIsLoading] = useState(false);
+    const [isCheckingAuth, setIsCheckingAuth] = useState(true);
 
-const loginWithGoogle = async () => {
-        // Logika fungsi ini sekarang SANGAT sederhana
-        const provider = new GoogleAuthProvider();
-        try {
-            // Cukup panggil signInWithPopup dan biarkan AuthListener melakukan sisanya
-            await signInWithPopup(auth, provider);
-            
-            // 🛑 TIDAK ADA LAGI getDoc, dispatch, atau router.replace DI SINI!
-            // Semua logika itu sudah ditangani oleh AuthListener secara global.
-            
-        } catch (error) {
-            // Tangani error yang spesifik terjadi saat popup muncul
-            // Contoh: pengguna menutup popup, atau popup diblokir browser
-            console.error("Gagal saat proses sign-in popup:", error);
-            if (error.code !== 'auth/popup-closed-by-user') {
-                 alert("Gagal melakukan login. Pastikan popup tidak diblokir dan coba lagi.");
+    useEffect(() => {
+        const unsubscribe = onAuthStateChanged(auth, (user) => {
+            if (user) {
+                // Jika ADA user (sudah login), langsung lempar ke halaman utama.
+                console.log("User sudah login, mengarahkan ke beranda...");
+                router.push('/');
+            } else {
+                // Jika TIDAK ADA user, hentikan pengecekan dan biarkan halaman login ditampilkan.
+                setIsCheckingAuth(false);
             }
+        });
+
+        // Cleanup listener saat komponen di-unmount untuk menghindari memory leak
+        return () => unsubscribe();
+    }, [router]);
+
+    const loginWithGoogle = async () => {
+        setIsLoading(true);
+        const provider = new GoogleAuthProvider();
+
+        try {
+            // 1. Tunggu proses popup selesai
+            await signInWithPopup(auth, provider);
+
+            // 2. Jika berhasil (tidak ada error), baru lakukan redirect
+            console.log("Login Google berhasil, mengarahkan ke halaman utama...");
+            router.push('/');
+
+        } catch (error) {
+            console.error("Gagal saat proses sign-in popup:", error);
+            // Hanya tampilkan alert jika errornya bukan karena user menutup popup
+            if (error.code !== 'auth/popup-closed-by-user') {
+                alert("Gagal melakukan login. Pastikan popup tidak diblokir dan coba lagi.");
+            }
+        } finally {
+            setIsLoading(false);
         }
     };
+
+    if (isCheckingAuth) {
+        return (
+            <LoadingScreen />
+        );
+    }
 
     return (
         <main className="min-h-screen w-full flex items-center justify-center bg-gray-100 text-gray-800 p-4 font-sans">
@@ -55,15 +85,15 @@ const loginWithGoogle = async () => {
             <div className="w-full max-w-md mx-auto z-10">
                 {/* Kartu Login */}
                 <div className="bg-white/80 backdrop-blur-xl border border-gray-200 p-8 md:p-12 rounded-2xl shadow-lg text-center">
-                    
+
                     {/* Logo Kementerian Agama */}
                     <img
                         src="/logo3.png"
                         alt="Logo Kementerian Agama"
                         className="mx-auto h-24 w-24 mb-6"
-                        onError={(e) => { e.target.onerror = null; e.target.src='https://placehold.co/96x96/e2e8f0/64748b?text=Logo'; }}
+                        onError={(e) => { e.target.onerror = null; e.target.src = 'https://placehold.co/96x96/e2e8f0/64748b?text=Logo'; }}
                     />
-                    
+
                     <div className="mb-8">
                         <h1 className="text-3xl font-bold text-gray-900 mb-2">Selamat Datang</h1>
                         <p className="text-gray-600">Masuk untuk melanjutkan ke Panel Admin</p>
@@ -73,17 +103,32 @@ const loginWithGoogle = async () => {
                     <button
                         type="button"
                         onClick={loginWithGoogle}
-                        className="w-full inline-flex justify-center items-center gap-4 bg-white border border-gray-300 hover:bg-gray-50 rounded-lg px-6 py-3 text-md font-medium text-gray-700 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white focus:ring-indigo-500"
+                        disabled={isLoading}
+                        className="w-full inline-flex justify-center items-center gap-4 bg-white border border-gray-300 hover:bg-gray-50 rounded-lg px-6 py-3 text-md font-medium text-gray-700 transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white focus:ring-indigo-500
+    disabled:opacity-75 disabled:cursor-not-allowed"
                     >
-                        <GoogleIcon />
-                        <span>Masuk dengan Google</span>
+                        {isLoading ? (
+                            <>
+                                <div
+                                    className="animate-spin rounded-full h-5 w-5 border-b-2 border-gray-700"
+                                    role="status"
+                                >
+                                </div>
+                                <span>Sedang memproses...</span>
+                            </>
+                        ) : (
+                            <>
+                                <GoogleIcon />
+                                <span>Masuk dengan Google</span>
+                            </>
+                        )}
                     </button>
-                    
+
                     <p className="text-center mt-10 text-gray-500 text-xs">
                         Dengan melanjutkan, Anda menyetujui Ketentuan Layanan dan Kebijakan Privasi kami.
                     </p>
                 </div>
-                
+
                 <footer className="text-center mt-8 text-gray-500 text-sm">
                     <p>&copy; {new Date().getFullYear()} Kementerian Agama Kota Medan. All Rights Reserved.</p>
                 </footer>

@@ -2,12 +2,27 @@ import React from "react";
 import { DeleteIcon, EditIcon } from "./Icons";
 
 export default function UserTable({ users, formatDate, handleUpdateUser, handleOpenDeleteUserModal }) {
-    // 1. Filter pengguna untuk hanya menampilkan yang statusnya 'verified'
+    // 1. Filter pengguna untuk only menampilkan yang statusnya 'verified'
     const verifiedUsers = users.filter(user => user.status.toLowerCase() === 'verified');
 
+    // --- FUNGSI DIPERBARUI UNTUK 4 ROLE ---
     const getRoleBadge = (role) => {
-        return role.toLowerCase() === 'admin' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-800';
+        // Kita gunakan switch case agar lebih mudah dibaca
+        switch (role.toLowerCase()) {
+            case 'owner':
+                return 'bg-amber-100 text-amber-800'; // Emas
+            case 'admin':
+                return 'bg-blue-100 text-blue-800'; // Biru (sesuai permintaan)
+            case 'pegawai':
+                return 'bg-red-100 text-red-800'; // Hijau
+            case 'user':
+                return 'bg-gray-100 text-gray-800'; // Abu-abu
+            default:
+                // Default jika role tidak dikenal
+                return 'bg-gray-100 text-gray-800';
+        }
     };
+    // --- BATAS AKHIR PERUBAHAN ---
 
     const getStatusBadge = (status) => {
         // Karena sudah difilter, statusnya pasti verified, tapi fungsi ini tetap berguna jika filter dihilangkan
