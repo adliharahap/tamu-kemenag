@@ -10,21 +10,30 @@ Proyek ini dibuat oleh **Adli Rahman Harun Harahap**, mahasiswa Program Studi Il
 
 Implementasi awal sistem ini (**versi 1.0**) telah dipublikasikan dalam jurnal ilmiah terakreditasi **Sinta 5**:
 
-- **Judul:** Implementasi Sistem Informasi Buku Tamu Berbasis Web pada Kantor Kementerian Agama Kota Medan
-- **Jurnal:** *JURITEK: Jurnal Ilmiah Teknik Mesin, Elektro dan Komputer*, Vol. 5 No. 3, November 2025, hlm. 279-290
-- **Penulis:** Adli Rahman Harun Harahap, Syarhan Azmi, Farhan Sadli Siregar (UINSU)
-- **DOI:** [10.51903/juritek.v5i3.5966](https://doi.org/10.51903/juritek.v5i3.5966)
-- **Tautan Artikel:** [journalcenter.org/index.php/JURITEK/article/view/5966](https://journalcenter.org/index.php/JURITEK/article/view/5966)
+| Atribut | Detail |
+| :--- | :--- |
+| **Judul Artikel** | Implementasi Sistem Informasi Buku Tamu Berbasis Web pada Kantor Kementerian Agama Kota Medan |
+| **Nama Jurnal** | *JURITEK: Jurnal Ilmiah Teknik Mesin, Elektro dan Komputer* |
+| **Edisi & Halaman** | Vol. 5 No. 3, November 2025, hlm. 279-290 |
+| **Penulis** | Adli Rahman Harun Harahap, Syarhan Azmi, Farhan Sadli Siregar (UINSU) |
+| **DOI** | [10.51903/juritek.v5i3.5966](https://doi.org/10.51903/juritek.v5i3.5966) |
+| **Tautan Resmi** | [journalcenter.org/index.php/JURITEK/article/view/5966](https://journalcenter.org/index.php/JURITEK/article/view/5966) |
 
-> Catatan versi: Artikel jurnal di atas mendokumentasikan tampilan antarmuka dan fitur **v1.0**. Repositori ini merupakan pengembangan **v2.0.0** dengan pembaruan menyeluruh pada desain antarmuka, keamanan sesi, ekspor analitik multi-sheet Excel & CSV, proteksi timeout ekspor PDF, serta sinkronisasi dua arah ke Google Spreadsheet.
+> **Catatan versi:** Artikel jurnal di atas mendokumentasikan tampilan antarmuka dan fitur **v1.0**. Repositori ini merupakan pengembangan **v2.0.0** dengan pembaruan menyeluruh pada desain antarmuka, keamanan sesi, ekspor analitik multi-sheet Excel & CSV, proteksi timeout ekspor PDF, serta sinkronisasi dua arah ke Google Spreadsheet.
 
 ---
 
-## Tangkapan Layar
+## Tangkapan Layar Aplikasi
 
-Seluruh rute aplikasi (termasuk halaman kios tamu `/` dan panel admin `/admin`) dilindungi oleh autentikasi Google dan verifikasi status pengguna melalui middleware sesi (`src/proxy.js`). Berikut tampilan gerbang masuk aplikasi pada versi 2.0.0:
+| Halaman Kios Buku Tamu Digital (`/`) | Dashboard Analitik Admin (`/admin`) |
+| :---: | :---: |
+| ![Halaman Kios Buku Tamu Digital](docs/screenshots/Screenshot_20261209_142414.png) | ![Dashboard Analitik Admin](docs/screenshots/Dasbor%20Tamu%20Kemenag%20dengan%20Data%20Tersamarkan.png) |
+| *Formulir registrasi kunjungan tamu pada mode kios dengan pesan sambutan dinamis.* | *Ringkasan KPI, grafik tren kunjungan, jam tersibuk, perbandingan periode, dan tombol ekspor laporan.* |
 
-![Halaman Login Sistem Buku Tamu Kemenag Kota Medan](docs/screenshots/login-page.png)
+| Gerbang Masuk Admin (`/login`) |
+| :---: |
+| ![Gerbang Masuk Admin](docs/screenshots/login-page.png) |
+| *Autentikasi Google dan verifikasi status pengguna melalui middleware sesi (`src/proxy.js`).* |
 
 ---
 
@@ -43,11 +52,15 @@ Seluruh rute aplikasi (termasuk halaman kios tamu `/` dan panel admin `/admin`) 
 ### 3. Ekspor Laporan Analitik Lengkap (`.xlsx` & `.csv`)
 - Pemilih rentang waktu fleksibel: Bulan Ini, 30 Hari Terakhir, Tahun Ini, Semua Data, atau Rentang Tanggal Kustom.
 - **Excel (`.xlsx`) Multi-Sheet dengan Grafik (`ExcelJS` + `Chart.js`)**:
-  1. `Ringkasan & Grafik`: Ringkasan eksekutif (total kunjungan, hari aktif, rata-rata harian, puncak kunjungan, jam tersibuk, audit kelengkapan data), perbandingan periode, serta 3 grafik visual (Tren Harian, Distribusi Jam, Top 10 Instansi).
-  2. `Tren Harian & Mingguan`: Tabel kunjungan per tanggal (dengan persentase & kumulatif) dan distribusi hari Senin sampai Minggu.
-  3. `Distribusi Jam`: Tabel aktivitas 24 jam beserta penanda jam puncak.
-  4. `Instansi & Keperluan`: Peringkat asal/instansi dan rekapitulasi keperluan kunjungan.
-  5. `Data Tamu Lengkap`: Tabel seluruh data tamu dengan header beku (*freeze panes*) dan *auto-filter*.
+
+| Sheet | Isi & Analitik yang Disajikan |
+| :--- | :--- |
+| `Ringkasan & Grafik` | Metadata laporan, ringkasan eksekutif (total tamu, hari aktif, rata-rata harian, puncak kunjungan, jam tersibuk, audit kelengkapan data), perbandingan periode, serta 3 grafik visual (Tren Harian, Distribusi Jam, Top 10 Instansi). |
+| `Tren Harian & Mingguan` | Tabel kunjungan per tanggal (persentase dan kumulatif) serta distribusi hari Senin sampai Minggu. |
+| `Distribusi Jam` | Tabel aktivitas 24 jam beserta penanda jam puncak dan grafik batang. |
+| `Instansi & Keperluan` | Peringkat asal/instansi dan rekapitulasi keperluan kunjungan. |
+| `Data Tamu Lengkap` | Tabel seluruh data tamu dengan header beku (*freeze panes*) dan *auto-filter*. |
+
 - **CSV (`.csv`) UTF-8 BOM**: Ringkasan statistik, seluruh tabel distribusi, dan data mentah tamu yang langsung terbaca rapi di Microsoft Excel.
 
 ### 4. Manajemen Data Buku Tamu & Ekspor PDF (`/admin/bukutamu`)
@@ -63,17 +76,31 @@ Seluruh rute aplikasi (termasuk halaman kios tamu `/` dan panel admin `/admin`) 
 
 ---
 
-## Teknologi yang Digunakan
+## Arsitektur & Teknologi
+
+### Tech Stack
 
 | Kategori | Teknologi |
-| --- | --- |
-| Framework | Next.js 16.5.1 (App Router & Turbopack), React 19.3.1 |
-| Styling | Tailwind CSS 4 |
-| State Management | Redux Toolkit, Redux Persist |
-| Database & Auth | Firebase 12 (Firestore & Google Authentication) |
-| Visualisasi & Grafik | Recharts 3, Chart.js 4 |
-| Ekspor Dokumen | ExcelJS (`.xlsx`), `@react-pdf/renderer` (`.pdf`), CSV UTF-8 BOM |
-| Integrasi Eksternal | Google Sheets API / Apps Script (`/api/sheets`) |
+| :--- | :--- |
+| **Framework** | Next.js 16.5.1 (App Router & Turbopack), React 19.3.1 |
+| **Styling** | Tailwind CSS 4 |
+| **State Management** | Redux Toolkit, Redux Persist |
+| **Database & Auth** | Firebase 12 (Firestore & Google Authentication) |
+| **Visualisasi & Grafik** | Recharts 3, Chart.js 4 |
+| **Ekspor Dokumen** | ExcelJS (`.xlsx`), `@react-pdf/renderer` (`.pdf`), CSV UTF-8 BOM |
+| **Integrasi Eksternal** | Google Sheets API / Apps Script (`/api/sheets`) |
+
+### Rute Utama Aplikasi
+
+| Rute | Fungsi | Akses |
+| :--- | :--- | :--- |
+| `/` | Formulir kios buku tamu digital | Terproteksi sesi terverifikasi |
+| `/login` | Halaman masuk menggunakan akun Google | Publik |
+| `/not-verified` | Informasi menunggu verifikasi akun admin | Terautentikasi belum terverifikasi |
+| `/admin` | Dashboard analitik kunjungan & ekspor laporan | Admin terverifikasi |
+| `/admin/bukutamu` | Manajemen data tamu, ekspor PDF/CSV, sinkronisasi Sheet | Admin terverifikasi |
+| `/admin/user` | Verifikasi dan manajemen hak akses pengguna | Admin terverifikasi |
+| `/admin/settings` | Pengaturan tampilan kios, pesan sambutan, dan QR Code | Admin terverifikasi |
 
 ---
 
