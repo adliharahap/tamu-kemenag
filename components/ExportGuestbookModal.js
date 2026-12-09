@@ -60,16 +60,21 @@ const IconCheckCircle = () => (
 const SERVER_PDF_MAX_ROWS = 400;
 const SERVER_PDF_TIMEOUT_MS = 8500;
 
-const downloadBlob = (blob, filename) => {
-    const url = window.URL.createObjectURL(blob);
+const downloadAndPreviewPdfBlob = (blob, filename) => {
+    const downloadUrl = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.href = url;
+    link.href = downloadUrl;
     link.setAttribute('download', filename);
     link.style.display = 'none';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+    setTimeout(() => window.URL.revokeObjectURL(downloadUrl), 1000);
+
+    // Buka juga pratinjau PDF di tab baru (tidak menghalangi unduhan jika pop-up diblokir)
+    const previewUrl = window.URL.createObjectURL(blob);
+    window.open(previewUrl, '_blank', 'noopener,noreferrer');
+    setTimeout(() => window.URL.revokeObjectURL(previewUrl), 60000);
 };
 
 // --- Komponen Utama ---
@@ -329,7 +334,7 @@ export default function ExportGuestbookModal({ isOpen, onClose, guests, onFetchA
                 }
             }
 
-            downloadBlob(pdfBlob, pdfFilename);
+            downloadAndPreviewPdfBlob(pdfBlob, pdfFilename);
             setIsProcessing(false);
             setIsSuccess(true);
             setTimeout(handleClose, 2000);
@@ -515,7 +520,11 @@ export default function ExportGuestbookModal({ isOpen, onClose, guests, onFetchA
                             <div className={`absolute inset-0 flex flex-col items-center justify-center text-center px-4 transition-opacity duration-300 ${isSuccess ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
                                 <IconCheckCircle />
                                 <p className="mt-4 text-gray-700 font-semibold text-lg">File Anda berhasil dibuat!</p>
-                                <p className="text-gray-500">File telah diunduh langsung ke perangkat Anda.</p>
+                                <p className="text-gray-500 text-sm mt-1">
+                                    {exportFormat === 'pdf'
+                                        ? 'File telah diunduh dan pratinjau dibuka di tab baru (jika pop-up diizinkan).'
+                                        : 'File telah diunduh langsung ke perangkat Anda.'}
+                                </p>
                             </div>
                         </div>
                     </div>
