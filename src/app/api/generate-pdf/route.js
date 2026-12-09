@@ -2,11 +2,18 @@ import { createElement } from "react";
 import { NextResponse } from "next/server";
 import ReactPDF from "@react-pdf/renderer";
 import { GenerateBukuTamuPdf } from "@/app/pdf/ExportBukuTamuPdf";
+import { SESSION_COOKIE_NAME, verifySession } from "../../../../utils/sessionCookie";
 
 export const maxDuration = 60;
 
 export async function POST(request) {
   try {
+    const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+    const session = await verifySession(token);
+    if (!session || session.status !== "verified") {
+      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    }
+
     const body = await request.json();
     // Ambil semua properti yang dikirim dari frontend
     const { dataTamu, tanggalFilter, alamat, pdfOrientation } = body;
