@@ -6,8 +6,10 @@ import {
     getDocs,
     getCountFromServer,
     doc,
+    addDoc,
     deleteDoc,
     updateDoc,
+    writeBatch,
     query,
     orderBy,
     limit,
@@ -16,6 +18,13 @@ import {
     Timestamp,
 } from 'firebase/firestore';
 import { db } from '../../../../utils/firebase'; // Pastikan path ini benar
+import {
+    syncGuestToSheet,
+    syncGuestsBatchToSheet,
+    deleteGuestsFromSheet,
+    fetchPendingFromSheet,
+    markSheetRowsSynced,
+} from '../../../../utils/sheetSync';
 
 // Import components & Icons
 import { DeleteIcon, FilterIcon, PrintIcon, SearchIcon } from '../../../../components/Icons';
@@ -398,11 +407,15 @@ export default function GuestBookPage() {
         setIsModalDeleteGuestOpen(true);
     };
 
+    const [isSyncingSheet, setIsSyncingSheet] = useState(false);
+    const [sheetSyncStatus, setSheetSyncStatus] = useState('');
+
     const handleDeleteGuest = async () => {
         try {
             if (deleteMode === "single" && guestToDelete) {
                 // 🔹 Hapus satu tamu
                 await deleteDoc(doc(db, "tamu", guestToDelete));
+                deleteGuestsFromSheet([guestToDelete]);
                 setPageGuests(prev => prev.filter(guest => guest.id !== guestToDelete));
                 setSearchBaseGuests(prev => prev ? prev.filter(guest => guest.id !== guestToDelete) : null);
                 resetLazyCache();
@@ -412,10 +425,12 @@ export default function GuestBookPage() {
                 ]);
             } else if (deleteMode === "bulk" && selectedGuests.length > 0) {
                 // 🔹 Hapus banyak tamu
-                const deletePromises = selectedGuests.map(id => deleteDoc(doc(db, "tamu", id)));
+                const idsToDelete = [...selectedGuests];
+                const deletePromises = idsToDelete.map(id => deleteDoc(doc(db, "tamu", id)));
                 await Promise.all(deletePromises);
-                setPageGuests(prev => prev.filter(guest => !selectedGuests.includes(guest.id)));
-                setSearchBaseGuests(prev => prev ? prev.filter(guest => !selectedGuests.includes(guest.id)) : null);
+                deleteGuestsFromSheet(idsToDelete);
+                setPageGuests(prev => prev.filter(guest => !idsToDelete.includes(guest.id)));
+                setSearchBaseGuests(prev => prev ? prev.filter(guest => !idsToDelete.includes(guest.id)) : null);
                 setSelectedGuests([]);
                 resetLazyCache();
                 await Promise.all([
@@ -462,10 +477,29 @@ export default function GuestBookPage() {
                 jam: updatedGuest.jam,         // jam yang diedit
                 updatedAt: new Date(),         // timestamp kapan diupdate
                 updatedBy: user.uid,           // ID user yang mengupdate
+                sheetSynced: false,
             };
 
             // Kirim update ke Firestore
             await updateDoc(guestRef, dataToUpdate);
+
+            // Sinkronkan perubahan ke Google Spreadsheet
+            syncGuestToSheet({
+                id: updatedGuest.id,
+                tanggal: updatedGuest.tanggal,
+                jam: updatedGuest.jam,
+                nama_tamu: updatedGuest.nama_tamu,
+                no_hp: updatedGuest.no_hp,
+                instansi: updatedGuest.instansi,
+                keperluan: updatedGuest.keperluan,
+                diinput_oleh: updatedGuest.diinput_oleh || user.uid,
+                firebaseSynced: "SYNCED",
+                updatedAt: new Date().toISOString(),
+            }).then((synced) => {
+                if (synced) {
+                    updateDoc(guestRef, { sheetSynced: true }).catch(() => {});
+                }
+            });
 
             // Buat objek baru untuk update state lokal agar UI sinkron
             const finalUpdatedGuest = {
@@ -496,6 +530,103 @@ export default function GuestBookPage() {
 
     const handleClearData = async() => {}
     const handleHideWarning = async() => {}
+
+    // Sinkronkan data Firestore yang belum masuk ke Google Spreadsheet (sheetSynced !== true)
+    const handleSyncToSheet = async () => {
+        setIsSyncingSheet(true);
+        setSheetSyncStatus("Memeriksa data yang belum sinkron ke Google Spreadsheet...");
+        try {
+            const snap = await getDocs(query(collection(db, "tamu"), orderBy("createdAt", "desc")));
+            const unsyncedDocs = snap.docs.filter((d) => d.data().sheetSynced !== true);
+
+            if (unsyncedDocs.length === 0) {
+                setSheetSyncStatus("✅ Semua data di Firebase sudah tersinkron ke Google Spreadsheet.");
+                return;
+            }
+
+            const chunkSize = 100;
+            let totalProcessed = 0;
+
+            for (let i = 0; i < unsyncedDocs.length; i += chunkSize) {
+                const chunk = unsyncedDocs.slice(i, i + chunkSize);
+                const records = chunk.map((d) => {
+                    const data = d.data();
+                    return {
+                        id: d.id,
+                        tanggal: data.tanggal || "",
+                        jam: data.jam || "",
+                        nama_tamu: data.nama_tamu || "",
+                        no_hp: data.no_hp || "",
+                        instansi: data.instansi || "",
+                        keperluan: data.keperluan || "",
+                        diinput_oleh: data.diinput_oleh || "",
+                        firebaseSynced: "SYNCED",
+                        updatedAt: new Date().toISOString(),
+                    };
+                });
+
+                await syncGuestsBatchToSheet(records);
+
+                const batch = writeBatch(db);
+                chunk.forEach((d) => batch.update(d.ref, { sheetSynced: true }));
+                await batch.commit();
+
+                totalProcessed += chunk.length;
+                setSheetSyncStatus(`Menyinkronkan ${totalProcessed}/${unsyncedDocs.length} data ke Spreadsheet...`);
+            }
+
+            setSheetSyncStatus(`✅ Berhasil menyinkronkan ${totalProcessed} data ke Google Spreadsheet.`);
+        } catch (error) {
+            console.error("Sync ke Spreadsheet gagal:", error);
+            setSheetSyncStatus(`❌ Gagal sinkron ke Spreadsheet: ${error.message}`);
+        } finally {
+            setIsSyncingSheet(false);
+        }
+    };
+
+    // Tarik data PENDING dari Google Spreadsheet (saat Firebase sebelumnya error/limit) ke Firestore
+    const handlePullPendingFromSheet = async () => {
+        setIsSyncingSheet(true);
+        setSheetSyncStatus("Memeriksa data pending di Google Spreadsheet...");
+        try {
+            const pendingRecords = await fetchPendingFromSheet();
+            if (pendingRecords.length === 0) {
+                setSheetSyncStatus("✅ Tidak ada data pending di Google Spreadsheet.");
+                return;
+            }
+
+            const syncedItems = [];
+            for (const rec of pendingRecords) {
+                const parsedDate = rec.tanggal ? new Date(`${rec.tanggal}T${rec.jam || "00:00:00"}`) : new Date();
+                const docRef = await addDoc(collection(db, "tamu"), {
+                    tanggal: rec.tanggal,
+                    jam: rec.jam,
+                    nama_tamu: rec.nama_tamu,
+                    no_hp: rec.no_hp,
+                    instansi: rec.instansi,
+                    keperluan: rec.keperluan,
+                    diinput_oleh: rec.diinput_oleh || user?.uid || "sheet_recovery",
+                    sheetSynced: true,
+                    createdAt: Timestamp.fromDate(isNaN(parsedDate.getTime()) ? new Date() : parsedDate),
+                });
+                syncedItems.push({ oldId: rec.id, newId: docRef.id });
+            }
+
+            await markSheetRowsSynced(syncedItems);
+            resetLazyCache();
+            await Promise.all([
+                fetchPageData(1, activeFilters),
+                refreshTotalAllCount(),
+            ]);
+            setCurrentPage(1);
+            setSheetSyncStatus(`✅ Berhasil memulihkan ${syncedItems.length} data pending dari Spreadsheet ke Firebase.`);
+        } catch (error) {
+            console.error("Tarik pending dari Spreadsheet gagal:", error);
+            setSheetSyncStatus(`❌ Gagal menarik data pending: ${error.message}`);
+        } finally {
+            setIsSyncingSheet(false);
+        }
+    };
 
 
 
@@ -549,15 +680,38 @@ export default function GuestBookPage() {
                             />
                             <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-900" />
                         </div>
-                        <div className="w-full sm:w-auto">
+                        <div className="w-full sm:w-auto flex flex-wrap gap-2">
                             {!isFilterVisible && (
-                                <button onClick={() => setIsFilterVisible(true)} className="flex items-center justify-center w-full bg-indigo-700 text-white border border-indigo-500 font-semibold py-2 px-4 rounded-lg hover:bg-indigo-600 transition duration-300">
+                                <button onClick={() => setIsFilterVisible(true)} className="flex items-center justify-center w-full sm:w-auto bg-indigo-700 text-white border border-indigo-500 font-semibold py-2 px-4 rounded-lg hover:bg-indigo-600 transition duration-300">
                                     <FilterIcon className="h-5 w-5 mr-2" />
                                     Tambah Filter Data
                                 </button>
                             )}
+                            <button
+                                onClick={handleSyncToSheet}
+                                disabled={isSyncingSheet}
+                                className="flex items-center justify-center w-full sm:w-auto bg-emerald-700 text-white font-semibold py-2 px-4 rounded-lg hover:bg-emerald-600 transition duration-300 disabled:opacity-50"
+                            >
+                                {isSyncingSheet ? "Memproses..." : "Sync ke Sheet"}
+                            </button>
+                            <button
+                                onClick={handlePullPendingFromSheet}
+                                disabled={isSyncingSheet}
+                                className="flex items-center justify-center w-full sm:w-auto bg-amber-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-amber-500 transition duration-300 disabled:opacity-50"
+                            >
+                                Tarik Pending Sheet
+                            </button>
                         </div>
                     </div>
+
+                    {sheetSyncStatus && (
+                        <div className="mb-4 px-4 py-2.5 rounded-lg bg-slate-100 border border-slate-300 text-sm text-slate-800 flex items-center justify-between">
+                            <span>{sheetSyncStatus}</span>
+                            <button onClick={() => setSheetSyncStatus('')} className="text-slate-500 hover:text-slate-800 font-semibold ml-4">
+                                Tutup
+                            </button>
+                        </div>
+                    )}
 
                     <div className='w-full my-10'>
                         {status && (

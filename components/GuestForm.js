@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { db, auth } from '../utils/firebase';
-import { doc, runTransaction, collection, serverTimestamp, increment } from "firebase/firestore";
+import { doc, runTransaction, collection, serverTimestamp, increment, updateDoc } from "firebase/firestore";
 import { useSelector } from 'react-redux';
+import { syncGuestToSheet } from '../utils/sheetSync';
 
 // --- Komponen Ikon untuk setiap input field ---
 const UserIcon = ({ className }) => (
@@ -129,13 +130,24 @@ const GuestForm = ({ onFormSuccess, isReachLimit, setAlertLimit }) => {
     setIsSubmitting(true);
     setErrorMessage('');
 
-    try {
-      const today = new Date();
-      const time = getTimeDetails(today);
+    const today = new Date();
+    const time = getTimeDetails(today);
+    const sheetPayload = {
+      tanggal: time.dateString,
+      jam: time.timeString,
+      nama_tamu: formData.namaTamu,
+      no_hp: formData.noHp,
+      instansi: formData.instansi,
+      keperluan: formData.keperluan,
+      diinput_oleh: user.uid,
+      updatedAt: today.toISOString(),
+    };
 
+    try {
       // Definisikan semua path dokumen yang akan kita modifikasi
       const counterRef = doc(db, 'counters', time.dateString);
       const tamuCollectionRef = collection(db, 'tamu');
+      const newTamuRef = doc(tamuCollectionRef);
       const harianRef = doc(db, 'statistik_harian', time.dateString);
       const mingguanRef = doc(db, 'statistik_mingguan', `${time.year}-${time.week}`);
       const bulananRef = doc(db, 'statistik_bulanan', `${time.year}-${time.month}`);
@@ -163,9 +175,10 @@ const GuestForm = ({ onFormSuccess, isReachLimit, setAlertLimit }) => {
           instansi: formData.instansi,
           keperluan: formData.keperluan,
           diinput_oleh: user.uid,
+          sheetSynced: false,
           createdAt: serverTimestamp()
         };
-        transaction.set(doc(tamuCollectionRef), newTamuData);
+        transaction.set(newTamuRef, newTamuData);
 
         // 4. Update counter
         transaction.set(counterRef, { jumlah_tamu: newIndex });
@@ -212,13 +225,35 @@ const GuestForm = ({ onFormSuccess, isReachLimit, setAlertLimit }) => {
         }
       });
 
-      // Jika transaksi sukses
+      // Jika transaksi Firestore sukses, sinkronkan ke Google Spreadsheet (non-blocking)
+      syncGuestToSheet({
+        id: newTamuRef.id,
+        ...sheetPayload,
+        firebaseSynced: "SYNCED",
+      }).then((synced) => {
+        if (synced) {
+          updateDoc(newTamuRef, { sheetSynced: true }).catch(() => {});
+        }
+      });
+
       onFormSuccess(formData.namaTamu);
       setFormData({ namaTamu: '', noHp: '', instansi: '', keperluan: '' });
 
     } catch (error) {
-      console.error("Transaksi Gagal: ", error);
-      setErrorMessage("Terjadi kesalahan. Data tidak tersimpan, silakan coba lagi.");
+      console.error("Transaksi Firebase Gagal, mencoba fallback ke Google Spreadsheet: ", error);
+      const pendingId = `PENDING_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const fallbackSaved = await syncGuestToSheet({
+        id: pendingId,
+        ...sheetPayload,
+        firebaseSynced: "PENDING",
+      });
+
+      if (fallbackSaved) {
+        onFormSuccess(formData.namaTamu);
+        setFormData({ namaTamu: '', noHp: '', instansi: '', keperluan: '' });
+      } else {
+        setErrorMessage("Terjadi kesalahan. Data tidak tersimpan, silakan coba lagi.");
+      }
     } finally {
       setIsSubmitting(false);
     }
