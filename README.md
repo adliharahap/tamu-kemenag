@@ -22,19 +22,19 @@ dengan platform digital yang lebih terstruktur, mudah dicari, efisien,
 serta mendukung pembuatan laporan kunjungan untuk kebutuhan administrasi
 dan pimpinan.
 
-------------------------------------------------------------------------
+---
 
 ## Daftar Isi
 
--   [Publikasi Ilmiah](#-publikasi-ilmiah)
--   [Tangkapan Layar](#-tangkapan-layar-aplikasi)
--   [Fitur Utama](#-fitur-utama)
--   [Arsitektur dan Teknologi](#-arsitektur--teknologi)
--   [Struktur Rute](#-struktur-rute-aplikasi)
--   [Instalasi dan Konfigurasi](#-menjalankan-proyek-secara-lokal)
--   [Penulis](#-penulis)
+- [Publikasi Ilmiah](#-publikasi-ilmiah)
+- [Tangkapan Layar](#-tangkapan-layar-aplikasi)
+- [Fitur Utama](#-fitur-utama)
+- [Arsitektur dan Teknologi](#-arsitektur--teknologi)
+- [Struktur Rute](#-struktur-rute-aplikasi)
+- [Instalasi dan Konfigurasi](#-menjalankan-proyek-secara-lokal)
+- [Penulis](#-penulis)
 
-------------------------------------------------------------------------
+---
 
 ## Publikasi Ilmiah
 
@@ -44,27 +44,31 @@ dan pimpinan.
 Implementasi awal sistem ini (**versi 1.0**) telah dipublikasikan dalam
 jurnal ilmiah terakreditasi Sinta 5.
 
-  --------------------------------------------------------------------------------------------------------------
-  Atribut                             Detail
-  ----------------------------------- --------------------------------------------------------------------------
-  **Judul Artikel**                   Implementasi Sistem Informasi Buku Tamu Berbasis Web pada Kantor
-                                      Kementerian Agama Kota Medan
+---
 
-  **Nama Jurnal**                     JURITEK: Jurnal Ilmiah Teknik Mesin, Elektro dan Komputer
+Atribut Detail
 
-  **Edisi**                           Vol. 5 No. 3, November 2025
+---
 
-  **Halaman**                         279--290
+**Judul Artikel** Implementasi Sistem Informasi Buku Tamu Berbasis Web pada Kantor
+Kementerian Agama Kota Medan
 
-  **Penulis**                         Adli Rahman Harun Harahap, Syarhan Azmi, Farhan Sadli Siregar
+**Nama Jurnal** JURITEK: Jurnal Ilmiah Teknik Mesin, Elektro dan Komputer
 
-  **Institusi**                       Universitas Islam Negeri Sumatera Utara
+**Edisi** Vol. 5 No. 3, November 2025
 
-  **DOI**                             [10.51903/juritek.v5i3.5966](https://doi.org/10.51903/juritek.v5i3.5966)
+**Halaman** 279--290
 
-  **Publikasi**                       [Lihat Artikel
-                                      Jurnal](https://journalcenter.org/index.php/JURITEK/article/view/5966)
-  --------------------------------------------------------------------------------------------------------------
+**Penulis** Adli Rahman Harun Harahap, Syarhan Azmi, Farhan Sadli Siregar
+
+**Institusi** Universitas Islam Negeri Sumatera Utara
+
+**DOI** [10.51903/juritek.v5i3.5966](https://doi.org/10.51903/juritek.v5i3.5966)
+
+**Publikasi** [Lihat Artikel
+Jurnal](https://journalcenter.org/index.php/JURITEK/article/view/5966)
+
+---
 
 > **Catatan Pengembangan:** Artikel ilmiah tersebut mendokumentasikan
 > implementasi awal sistem (v1.0). Repository ini merupakan pengembangan
@@ -73,7 +77,7 @@ jurnal ilmiah terakreditasi Sinta 5.
 > timeout ekspor PDF, serta sinkronisasi dua arah dengan Google
 > Spreadsheet.
 
-------------------------------------------------------------------------
+---
 
 ## Tangkapan Layar Aplikasi
 
@@ -100,7 +104,7 @@ status pengguna melalui middleware sesi.
 
 ![Halaman Login Admin](docs/screenshots/login-page.png)
 
-------------------------------------------------------------------------
+---
 
 ## Fitur Utama
 
@@ -108,14 +112,14 @@ status pengguna melalui middleware sesi.
 
 **Route:** `/`
 
--   Formulir registrasi tamu digital meliputi nama, nomor HP, asal
-    instansi, keperluan, tanggal, dan waktu kunjungan otomatis.
--   Kustomisasi tampilan kios melalui panel pengaturan.
--   Dukungan wallpaper bergantian dan pesan sambutan dinamis.
--   Konfigurasi pesan setelah registrasi berhasil.
--   Integrasi QR Code untuk kebutuhan akses kios.
--   Peringatan kapasitas database untuk membantu menjaga performa
-    penyimpanan Firestore.
+- Formulir registrasi tamu digital meliputi nama, nomor HP, asal
+  instansi, keperluan, tanggal, dan waktu kunjungan otomatis.
+- Kustomisasi tampilan kios melalui panel pengaturan.
+- Dukungan wallpaper bergantian dan pesan sambutan dinamis.
+- Konfigurasi pesan setelah registrasi berhasil.
+- Integrasi QR Code untuk kebutuhan akses kios.
+- Peringatan kapasitas database untuk membantu menjaga performa
+  penyimpanan Firestore.
 
 ### 2. Dashboard Analitik
 
@@ -138,49 +142,53 @@ bulan sebelumnya. - Tahun ini vs tahun sebelumnya.
 Sistem menyediakan fitur ekspor laporan dengan pilihan periode yang
 fleksibel:
 
--   Bulan Ini.
--   30 Hari Terakhir.
--   Tahun Ini.
--   Semua Data.
--   Rentang Tanggal Kustom.
+- Bulan Ini.
+- 30 Hari Terakhir.
+- Tahun Ini.
+- Semua Data.
+- Rentang Tanggal Kustom.
 
 #### Excel Multi-Sheet (.xlsx)
 
 Dibangun menggunakan **ExcelJS** dan **Chart.js**, menghasilkan laporan
 analitik dalam beberapa worksheet.
 
-  -----------------------------------------------------------------------
-  Worksheet                           Konten
-  ----------------------------------- -----------------------------------
-  `Ringkasan & Grafik`                Metadata laporan, ringkasan
-                                      eksekutif, total tamu, hari aktif,
-                                      rata-rata harian, puncak kunjungan,
-                                      audit kelengkapan data,
-                                      perbandingan periode, dan tiga
-                                      grafik visual.
+---
 
-  `Tren Harian & Mingguan`            Statistik kunjungan per tanggal,
-                                      persentase, data kumulatif, serta
-                                      distribusi kunjungan Senin--Minggu.
+Worksheet Konten
 
-  `Distribusi Jam`                    Rekap aktivitas selama 24 jam,
-                                      identifikasi jam puncak, dan grafik
-                                      batang.
+---
 
-  `Instansi & Keperluan`              Peringkat asal atau instansi tamu
-                                      serta rekapitulasi keperluan
-                                      kunjungan.
+`Ringkasan & Grafik` Metadata laporan, ringkasan
+eksekutif, total tamu, hari aktif,
+rata-rata harian, puncak kunjungan,
+audit kelengkapan data,
+perbandingan periode, dan tiga
+grafik visual.
 
-  `Data Tamu Lengkap`                 Seluruh data tamu dengan Freeze
-                                      Panes dan Auto Filter.
-  -----------------------------------------------------------------------
+`Tren Harian & Mingguan` Statistik kunjungan per tanggal,
+persentase, data kumulatif, serta
+distribusi kunjungan Senin--Minggu.
+
+`Distribusi Jam` Rekap aktivitas selama 24 jam,
+identifikasi jam puncak, dan grafik
+batang.
+
+`Instansi & Keperluan` Peringkat asal atau instansi tamu
+serta rekapitulasi keperluan
+kunjungan.
+
+`Data Tamu Lengkap` Seluruh data tamu dengan Freeze
+Panes dan Auto Filter.
+
+---
 
 #### CSV (.csv)
 
--   Menggunakan encoding UTF-8 BOM agar kompatibel dengan Microsoft
-    Excel.
--   Memuat ringkasan statistik dan tabel distribusi.
--   Menyediakan data mentah seluruh kunjungan.
+- Menggunakan encoding UTF-8 BOM agar kompatibel dengan Microsoft
+  Excel.
+- Memuat ringkasan statistik dan tabel distribusi.
+- Menyediakan data mentah seluruh kunjungan.
 
 ### 4. Manajemen Data Buku Tamu & Ekspor PDF
 
@@ -188,10 +196,10 @@ analitik dalam beberapa worksheet.
 
 Fitur pengelolaan data meliputi:
 
--   Pencarian berdasarkan nama dan instansi.
--   Filter berdasarkan rentang tanggal, bulan, dan tahun.
--   Edit data kunjungan.
--   Hapus data secara individual maupun massal.
+- Pencarian berdasarkan nama dan instansi.
+- Filter berdasarkan rentang tanggal, bulan, dan tahun.
+- Edit data kunjungan.
+- Hapus data secara individual maupun massal.
 
 #### Ekspor PDF dengan Proteksi Timeout
 
@@ -203,19 +211,19 @@ function mendekati batas waktu eksekusi.
 
 Mekanisme tersebut mencakup:
 
--   Pengalihan proses pembuatan PDF ke browser untuk data di atas 400
-    baris atau kondisi server mendekati batas waktu.
--   Menghindari kegagalan akibat HTTP 504 (Gateway Timeout) dan HTTP 413
-    (Payload Too Large) pada jalur ekspor yang bersangkutan.
--   Pengunduhan file secara langsung ke perangkat tanpa menggunakan
-    `window.open`, sehingga mengurangi risiko pemblokiran oleh pop-up
-    blocker.
+- Pengalihan proses pembuatan PDF ke browser untuk data di atas 400
+  baris atau kondisi server mendekati batas waktu.
+- Menghindari kegagalan akibat HTTP 504 (Gateway Timeout) dan HTTP 413
+  (Payload Too Large) pada jalur ekspor yang bersangkutan.
+- Pengunduhan file secara langsung ke perangkat tanpa menggunakan
+  `window.open`, sehingga mengurangi risiko pemblokiran oleh pop-up
+  blocker.
 
 #### Sinkronisasi Google Spreadsheet
 
--   Pencadangan data kunjungan ke Google Sheets.
--   Pemulihan data yang tertunda ketika sistem utama mengalami gangguan.
--   Integrasi melalui Google Sheets API / Apps Script.
+- Pencadangan data kunjungan ke Google Sheets.
+- Pemulihan data yang tertunda ketika sistem utama mengalami gangguan.
+- Integrasi melalui Google Sheets API / Apps Script.
 
 ### 5. Manajemen Pengguna & Pengaturan
 
@@ -229,54 +237,60 @@ status pengguna melalui sistem autentikasi.
 wallpaper kios. - Konfigurasi QR Code. - Pembaruan pengaturan tampilan
 secara real-time.
 
-------------------------------------------------------------------------
+---
 
 ## Arsitektur & Teknologi
 
 ### Tech Stack
 
-  Kategori               Teknologi
-  ---------------------- -----------------------------------------
-  Framework              Next.js 16.5.1 (App Router & Turbopack)
-  UI Library             React 19.3.1
-  Styling                Tailwind CSS 4
-  State Management       Redux Toolkit, Redux Persist
-  Database               Firebase Firestore
-  Authentication         Firebase Google Authentication
-  Grafik & Visualisasi   Recharts 3, Chart.js 4
-  Ekspor Excel           ExcelJS
-  Ekspor PDF             @react-pdf/renderer
-  Ekspor CSV             CSV UTF-8 BOM
-  Integrasi Eksternal    Google Sheets API / Apps Script
+Kategori Teknologi
+
+---
+
+Framework Next.js 16.5.1 (App Router & Turbopack)
+UI Library React 19.3.1
+Styling Tailwind CSS 4
+State Management Redux Toolkit, Redux Persist
+Database Firebase Firestore
+Authentication Firebase Google Authentication
+Grafik & Visualisasi Recharts 3, Chart.js 4
+Ekspor Excel ExcelJS
+Ekspor PDF @react-pdf/renderer
+Ekspor CSV CSV UTF-8 BOM
+Integrasi Eksternal Google Sheets API / Apps Script
 
 ### Struktur Rute Aplikasi
 
-  -----------------------------------------------------------------------
-  Route                   Fungsi                  Hak Akses
-  ----------------------- ----------------------- -----------------------
-  `/`                     Formulir kios buku tamu Sesi terverifikasi
-                          digital                 
+---
 
-  `/login`                Autentikasi menggunakan Publik
-                          Google                  
+Route Fungsi Hak Akses
 
-  `/not-verified`         Informasi status        Terautentikasi, belum
-                          verifikasi akun         terverifikasi
+---
 
-  `/admin`                Dashboard analitik dan  Admin terverifikasi
-                          ekspor laporan          
+`/` Formulir kios buku tamu Sesi terverifikasi
+digital
 
-  `/admin/bukutamu`       Manajemen data tamu dan Admin terverifikasi
-                          ekspor laporan          
+`/login` Autentikasi menggunakan Publik
+Google
 
-  `/admin/user`           Verifikasi dan          Admin terverifikasi
-                          manajemen pengguna      
+`/not-verified` Informasi status Terautentikasi, belum
+verifikasi akun terverifikasi
 
-  `/admin/settings`       Pengaturan kios dan     Admin terverifikasi
-                          konfigurasi sistem      
-  -----------------------------------------------------------------------
+`/admin` Dashboard analitik dan Admin terverifikasi
+ekspor laporan
 
-------------------------------------------------------------------------
+`/admin/bukutamu` Manajemen data tamu dan Admin terverifikasi
+ekspor laporan
+
+`/admin/user` Verifikasi dan Admin terverifikasi
+manajemen pengguna
+
+`/admin/settings` Pengaturan kios dan Admin terverifikasi
+konfigurasi sistem
+
+---
+
+---
 
 ## Menjalankan Proyek Secara Lokal
 
@@ -284,22 +298,22 @@ secara real-time.
 
 Pastikan perangkat telah memiliki:
 
--   [Node.js](https://nodejs.org/) versi 20 atau lebih baru.
--   [Git](https://git-scm.com/).
--   Akun Google.
--   Project Firebase dengan Firestore dan Authentication yang telah
-    dikonfigurasi.
+- [Node.js](https://nodejs.org/) versi 20 atau lebih baru.
+- [Git](https://git-scm.com/).
+- Akun Google.
+- Project Firebase dengan Firestore dan Authentication yang telah
+  dikonfigurasi.
 
 ### 1. Clone Repository
 
-``` bash
-git clone <url-repositori-anda>
+```bash
+git clone 'https://github.com/adliharahap/tamu-kemenag'
 cd tamu-kemenag
 ```
 
 ### 2. Instalasi Dependensi
 
-``` bash
+```bash
 npm install
 ```
 
@@ -307,7 +321,7 @@ npm install
 
 Salin file konfigurasi contoh:
 
-``` bash
+```bash
 cp .env.example .env.local
 ```
 
@@ -319,13 +333,13 @@ sesuai kebutuhan.
 
 ### 4. Jalankan Development Server
 
-``` bash
+```bash
 npm run dev
 ```
 
 Buka aplikasi melalui browser:
 
-``` text
+```text
 http://localhost:3000
 ```
 
@@ -333,17 +347,17 @@ http://localhost:3000
 
 Untuk melakukan build aplikasi:
 
-``` bash
+```bash
 npm run build
 ```
 
 Jalankan production server:
 
-``` bash
+```bash
 npm run start
 ```
 
-------------------------------------------------------------------------
+---
 
 ## Penulis
 
@@ -355,14 +369,4 @@ Universitas Islam Negeri Sumatera Utara (UINSU)
 Proyek Magang:\
 **Kantor Kementerian Agama Kota Medan**
 
-------------------------------------------------------------------------
-
-```{=html}
-<p align="center">
-```
-`<b>`{=html}Sistem Informasi Buku Tamu Digital v2.0.0`</b>`{=html}
-`<br />`{=html} Built to improve visitor management through digital
-transformation.
-```{=html}
-</p>
-```
+---
