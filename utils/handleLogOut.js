@@ -11,6 +11,7 @@ export async function handleLogout(router, setLoading) {
     if (setLoading) setLoading(true);
 
     await signOut(auth);
+    await fetch("/api/auth/session", { method: "DELETE" });
 
     // Hapus data session / local storage
     localStorage.removeItem("user");

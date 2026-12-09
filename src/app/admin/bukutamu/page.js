@@ -1,7 +1,20 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
-import { collection, getDocs, doc, deleteDoc, updateDoc } from 'firebase/firestore';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import {
+    collection,
+    getDocs,
+    getCountFromServer,
+    doc,
+    deleteDoc,
+    updateDoc,
+    query,
+    orderBy,
+    limit,
+    startAfter,
+    where,
+    Timestamp,
+} from 'firebase/firestore';
 import { db } from '../../../../utils/firebase'; // Pastikan path ini benar
 
 // Import components & Icons
@@ -16,12 +29,67 @@ import { useSelector } from 'react-redux';
 import GuestDataStatusAlert from '../../../../components/GuestDataStatusAlert';
 import ExportGuestbookModal from '../../../../components/ExportGuestbookModal';
 
+// Helper untuk memetakan dokumen Firestore ke format tamu yang konsisten
+function mapGuestDoc(docSnap) {
+    const data = docSnap.data();
+    return {
+        id: docSnap.id,
+        ...data,
+        createdAt: data.createdAt?.toDate
+            ? data.createdAt.toDate().toISOString()
+            : new Date(data.tanggal).toISOString(),
+    };
+}
+
+// Helper untuk membangun constraint tanggal Firestore dari activeFilters
+function buildDateConstraints(filters) {
+    if (!filters) return [];
+
+    if (filters.startDate && filters.endDate) {
+        const start = new Date(filters.startDate);
+        start.setHours(0, 0, 0, 0);
+        const end = new Date(filters.endDate);
+        end.setHours(23, 59, 59, 999);
+        return [
+            where("createdAt", ">=", Timestamp.fromDate(start)),
+            where("createdAt", "<=", Timestamp.fromDate(end)),
+        ];
+    }
+
+    if (filters.month && filters.year) {
+        const m = Number(filters.month) - 1;
+        const y = Number(filters.year);
+        const start = new Date(y, m, 1, 0, 0, 0, 0);
+        const end = new Date(y, m + 1, 0, 23, 59, 59, 999);
+        return [
+            where("createdAt", ">=", Timestamp.fromDate(start)),
+            where("createdAt", "<=", Timestamp.fromDate(end)),
+        ];
+    }
+
+    if (filters.year) {
+        const y = Number(filters.year);
+        const start = new Date(y, 0, 1, 0, 0, 0, 0);
+        const end = new Date(y, 11, 31, 23, 59, 59, 999);
+        return [
+            where("createdAt", ">=", Timestamp.fromDate(start)),
+            where("createdAt", "<=", Timestamp.fromDate(end)),
+        ];
+    }
+
+    return [];
+}
+
 // --- MAIN COMPONENT ---
 export default function GuestBookPage() {
     // --- STATE MANAGEMENT ---
-    const [allGuests, setAllGuests] = useState([]);
+    const [pageGuests, setPageGuests] = useState([]);
+    const [searchBaseGuests, setSearchBaseGuests] = useState(null);
+    const [totalMatchedCount, setTotalMatchedCount] = useState(0);
+    const [totalAllGuestsCount, setTotalAllGuestsCount] = useState(0);
     const [isLoading, setIsLoading] = useState(true);
-   const [currentDate, setCurrentDate] = useState(''); 
+    const [isPageLoading, setIsPageLoading] = useState(false);
+    const [currentDate, setCurrentDate] = useState('');
     const [selectedGuests, setSelectedGuests] = useState([]);
     const { user } = useSelector((state) => state.auth);
     const [isModalCetak, setIsModalCetak] = useState(false);
@@ -37,73 +105,181 @@ export default function GuestBookPage() {
     const [filterMessage, setFilterMessage] = useState("");
     const [status, setStatus] = useState(null);
 
-    // --- Pagination State ---
+    // --- Pagination State & Lazy Cache ---
     const [currentPage, setCurrentPage] = useState(1);
     const guestsPerPage = 100;
+    const pageCacheRef = useRef({});
+    const pageLastDocRef = useRef({});
+    const hasLoadedOnceRef = useRef(false);
 
-    // --- DATA FETCHING ---
-    const fetchAllGuestData = async () => {
-        setIsLoading(true);
+    const needsClientSideFilter = Boolean(
+        filterSearch.trim() ||
+        (activeFilters?.month && !activeFilters?.year && !(activeFilters?.startDate && activeFilters?.endDate))
+    );
+
+    const resetLazyCache = useCallback(() => {
+        pageCacheRef.current = {};
+        pageLastDocRef.current = {};
+        setSearchBaseGuests(null);
+    }, []);
+
+    // Ambil total keseluruhan tamu untuk status alert (hanya 1x atau setelah delete)
+    const refreshTotalAllCount = useCallback(async () => {
         try {
-            const querySnapshot = await getDocs(collection(db, "tamu"));
-            const guestsData = querySnapshot.docs.map(doc => {
-                const data = doc.data();
-                return {
-                    id: doc.id,
-                    ...data,
-                    // Convert Firestore Timestamp to ISO string for easier date manipulation
-                    createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : new Date(data.tanggal).toISOString()
-                };
-            });
-            // Sort guests by date in descending order (newest first)
-            const sortedGuests = guestsData.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-            setAllGuests(sortedGuests);
+            const snapshot = await getCountFromServer(collection(db, "tamu"));
+            const count = snapshot.data().count;
+            setTotalAllGuestsCount(count);
+            if (count > 0) {
+                setStatus(checkGuestDataStatus(count));
+            }
         } catch (error) {
-            console.error("Error fetching guest data:", error);
-            // Optionally set an error state here to show in the UI
-        } finally {
-            setIsLoading(false);
+            console.error("Error counting total guests:", error);
         }
-    };
-
-    useEffect(() => {
-        fetchAllGuestData();
     }, []);
 
     useEffect(() => {
-        // Jalankan pengecekan setiap kali data berubah
-        if (allGuests.length > 0) {
-            setStatus(checkGuestDataStatus(allGuests.length));
+        refreshTotalAllCount();
+    }, [refreshTotalAllCount]);
+
+    // --- DATA FETCHING (LAZY PAGINATION 100 PER PAGE) ---
+    const fetchPageData = useCallback(async (page, filters) => {
+        if (pageCacheRef.current[page]) {
+            setPageGuests(pageCacheRef.current[page]);
+            setIsLoading(false);
+            setIsPageLoading(false);
+            return;
         }
-    }, [allGuests]);
 
-    // --- DATA PROCESSING & FILTERING ---
-    const filteredGuests = useMemo(() => {
-        let filtered = allGuests.filter(guest =>
-            (guest.nama_tamu?.toLowerCase() || '').includes(filterSearch.toLowerCase()) ||
-            (guest.instansi?.toLowerCase() || '').includes(filterSearch.toLowerCase())
-        );
+        if (!hasLoadedOnceRef.current) {
+            setIsLoading(true);
+        } else {
+            setIsPageLoading(true);
+        }
 
-        if (activeFilters) {
-            filtered = filtered.filter(guest => {
+        try {
+            const tamuRef = collection(db, "tamu");
+            const dateConstraints = buildDateConstraints(filters);
+
+            // Hitung total hasil sesuai filter saat memuat halaman 1 atau cache count belum ada
+            if (page === 1 || Object.keys(pageCacheRef.current).length === 0) {
+                const countQuery = query(tamuRef, ...dateConstraints);
+                const countSnap = await getCountFromServer(countQuery);
+                setTotalMatchedCount(countSnap.data().count);
+            }
+
+            // Pastikan cursor halaman sebelumnya tersedia jika lompat halaman
+            let cursor = page > 1 ? pageLastDocRef.current[page - 1] : null;
+            if (page > 1 && !cursor) {
+                // Fallback: muat berurutan dari halaman terakhir yang tersedia hingga page - 1
+                for (let p = 1; p < page; p++) {
+                    if (!pageLastDocRef.current[p]) {
+                        const prevCursor = p > 1 ? pageLastDocRef.current[p - 1] : null;
+                        const qStep = prevCursor
+                            ? query(tamuRef, ...dateConstraints, orderBy("createdAt", "desc"), startAfter(prevCursor), limit(guestsPerPage))
+                            : query(tamuRef, ...dateConstraints, orderBy("createdAt", "desc"), limit(guestsPerPage));
+                        const stepSnap = await getDocs(qStep);
+                        pageCacheRef.current[p] = stepSnap.docs.map(mapGuestDoc);
+                        pageLastDocRef.current[p] = stepSnap.docs[stepSnap.docs.length - 1] || null;
+                    }
+                }
+                cursor = pageLastDocRef.current[page - 1] || null;
+            }
+
+            const q = cursor
+                ? query(tamuRef, ...dateConstraints, orderBy("createdAt", "desc"), startAfter(cursor), limit(guestsPerPage))
+                : query(tamuRef, ...dateConstraints, orderBy("createdAt", "desc"), limit(guestsPerPage));
+
+            const querySnapshot = await getDocs(q);
+            const guestsData = querySnapshot.docs.map(mapGuestDoc);
+
+            pageCacheRef.current[page] = guestsData;
+            pageLastDocRef.current[page] = querySnapshot.docs[querySnapshot.docs.length - 1] || null;
+            setPageGuests(guestsData);
+            hasLoadedOnceRef.current = true;
+        } catch (error) {
+            console.error("Error fetching paginated guest data:", error);
+        } finally {
+            setIsLoading(false);
+            setIsPageLoading(false);
+        }
+    }, [guestsPerPage]);
+
+    // Fetch data saat mode pencarian teks / filter bulan-tanpa-tahun aktif
+    useEffect(() => {
+        if (!needsClientSideFilter) {
+            fetchPageData(currentPage, activeFilters);
+            return;
+        }
+
+        if (searchBaseGuests !== null) {
+            return;
+        }
+
+        const loadForClientFilter = async () => {
+            setIsPageLoading(true);
+            try {
+                const tamuRef = collection(db, "tamu");
+                const dateConstraints = buildDateConstraints(activeFilters);
+                const q = query(tamuRef, ...dateConstraints, orderBy("createdAt", "desc"));
+                const querySnapshot = await getDocs(q);
+                setSearchBaseGuests(querySnapshot.docs.map(mapGuestDoc));
+            } catch (error) {
+                console.error("Error fetching guests for search/filter:", error);
+            } finally {
+                setIsLoading(false);
+                setIsPageLoading(false);
+            }
+        };
+
+        loadForClientFilter();
+    }, [needsClientSideFilter, currentPage, activeFilters, searchBaseGuests, fetchPageData]);
+
+    // --- DATA PROCESSING & FILTERING (untuk mode pencarian/bulan-tanpa-tahun) ---
+    const filteredSearchGuests = useMemo(() => {
+        if (!needsClientSideFilter || !searchBaseGuests) return [];
+
+        return searchBaseGuests.filter(guest => {
+            const matchesSearch = !filterSearch.trim() ||
+                (guest.nama_tamu?.toLowerCase() || '').includes(filterSearch.toLowerCase()) ||
+                (guest.instansi?.toLowerCase() || '').includes(filterSearch.toLowerCase());
+
+            if (!matchesSearch) return false;
+
+            if (activeFilters?.month && !activeFilters?.year && !(activeFilters?.startDate && activeFilters?.endDate)) {
                 if (!guest.createdAt) return false;
                 const guestDate = new Date(guest.createdAt);
+                return (guestDate.getMonth() + 1) == activeFilters.month;
+            }
 
-                const startDate = activeFilters.startDate ? new Date(activeFilters.startDate) : null;
-                if (startDate) startDate.setHours(0, 0, 0, 0);
+            return true;
+        });
+    }, [needsClientSideFilter, searchBaseGuests, filterSearch, activeFilters]);
 
-                const endDate = activeFilters.endDate ? new Date(activeFilters.endDate) : null;
-                if (endDate) endDate.setHours(23, 59, 59, 999);
+    // --- FUNGSI UNTUK MENGAMBIL SEMUA DATA SAAT CETAK PDF / CSV ---
+    const fetchAllGuestsForExport = useCallback(async () => {
+        const tamuRef = collection(db, "tamu");
+        const dateConstraints = buildDateConstraints(activeFilters);
+        const q = query(tamuRef, ...dateConstraints, orderBy("createdAt", "desc"));
+        const querySnapshot = await getDocs(q);
+        let allMatched = querySnapshot.docs.map(mapGuestDoc);
 
-                const passesDateRange = !startDate || !endDate || (guestDate >= startDate && guestDate <= endDate);
-                const passesMonth = !activeFilters.month || (guestDate.getMonth() + 1) == activeFilters.month;
-                const passesYear = !activeFilters.year || guestDate.getFullYear() == activeFilters.year;
+        if (filterSearch.trim()) {
+            const term = filterSearch.toLowerCase();
+            allMatched = allMatched.filter(guest =>
+                (guest.nama_tamu?.toLowerCase() || '').includes(term) ||
+                (guest.instansi?.toLowerCase() || '').includes(term)
+            );
+        }
 
-                return passesDateRange && passesMonth && passesYear;
+        if (activeFilters?.month && !activeFilters?.year && !(activeFilters?.startDate && activeFilters?.endDate)) {
+            allMatched = allMatched.filter(guest => {
+                if (!guest.createdAt) return false;
+                return (new Date(guest.createdAt).getMonth() + 1) == activeFilters.month;
             });
         }
-        return filtered;
-    }, [allGuests, filterSearch, activeFilters]);
+
+        return allMatched;
+    }, [activeFilters, filterSearch]);
 
 
     // --- UTILS & HANDLERS ---
@@ -133,6 +309,7 @@ export default function GuestBookPage() {
             year: filterYear,
         };
         if (Object.values(filters).some(val => val !== "")) {
+            resetLazyCache();
             setActiveFilters(filters);
             setCurrentPage(1); // Reset to first page after applying filters
         }
@@ -140,6 +317,7 @@ export default function GuestBookPage() {
     };
 
     const handleResetFilters = () => {
+        resetLazyCache();
         setActiveFilters(null);
         setFilterSearch("");
         setFilterStartDate("");
@@ -174,8 +352,11 @@ export default function GuestBookPage() {
     // --- PAGINATION LOGIC ---
     const indexOfLastGuest = currentPage * guestsPerPage;
     const indexOfFirstGuest = indexOfLastGuest - guestsPerPage;
-    const currentGuests = filteredGuests.slice(indexOfFirstGuest, indexOfLastGuest);
-    const totalPages = Math.ceil(filteredGuests.length / guestsPerPage);
+    const totalResults = needsClientSideFilter ? filteredSearchGuests.length : totalMatchedCount;
+    const currentGuests = needsClientSideFilter
+        ? filteredSearchGuests.slice(indexOfFirstGuest, indexOfLastGuest)
+        : pageGuests;
+    const totalPages = Math.max(1, Math.ceil(totalResults / guestsPerPage));
 
     const handleNextPage = () => { if (currentPage < totalPages) setCurrentPage(currentPage + 1); };
     const handlePrevPage = () => { if (currentPage > 1) setCurrentPage(currentPage - 1); };
@@ -222,13 +403,25 @@ export default function GuestBookPage() {
             if (deleteMode === "single" && guestToDelete) {
                 // 🔹 Hapus satu tamu
                 await deleteDoc(doc(db, "tamu", guestToDelete));
-                setAllGuests(prev => prev.filter(guest => guest.id !== guestToDelete));
+                setPageGuests(prev => prev.filter(guest => guest.id !== guestToDelete));
+                setSearchBaseGuests(prev => prev ? prev.filter(guest => guest.id !== guestToDelete) : null);
+                resetLazyCache();
+                await Promise.all([
+                    fetchPageData(currentPage, activeFilters),
+                    refreshTotalAllCount(),
+                ]);
             } else if (deleteMode === "bulk" && selectedGuests.length > 0) {
                 // 🔹 Hapus banyak tamu
                 const deletePromises = selectedGuests.map(id => deleteDoc(doc(db, "tamu", id)));
                 await Promise.all(deletePromises);
-                setAllGuests(prev => prev.filter(guest => !selectedGuests.includes(guest.id)));
+                setPageGuests(prev => prev.filter(guest => !selectedGuests.includes(guest.id)));
+                setSearchBaseGuests(prev => prev ? prev.filter(guest => !selectedGuests.includes(guest.id)) : null);
                 setSelectedGuests([]);
+                resetLazyCache();
+                await Promise.all([
+                    fetchPageData(currentPage, activeFilters),
+                    refreshTotalAllCount(),
+                ]);
             }
 
             // Reset modal state
@@ -280,8 +473,16 @@ export default function GuestBookPage() {
                 ...dataToUpdate, // Timpa dengan data yang baru diupdate
             };
 
-            setAllGuests(prevGuests =>
+            setPageGuests(prevGuests =>
                 prevGuests.map(g => (g.id === finalUpdatedGuest.id ? finalUpdatedGuest : g))
+            );
+            if (pageCacheRef.current[currentPage]) {
+                pageCacheRef.current[currentPage] = pageCacheRef.current[currentPage].map(g =>
+                    g.id === finalUpdatedGuest.id ? finalUpdatedGuest : g
+                );
+            }
+            setSearchBaseGuests(prevGuests =>
+                prevGuests ? prevGuests.map(g => (g.id === finalUpdatedGuest.id ? finalUpdatedGuest : g)) : null
             );
 
 
@@ -362,7 +563,7 @@ export default function GuestBookPage() {
                         {status && (
                             <GuestDataStatusAlert
                                 status={status}
-                                totalGuests={allGuests.length}
+                                totalGuests={totalAllGuestsCount}
                                 onClearData={handleClearData}
                                 onHideWarning={handleHideWarning}
                             />
@@ -422,6 +623,11 @@ export default function GuestBookPage() {
                     )}
 
                     {/* --- GUEST TABLE --- */}
+                    {isPageLoading && (
+                        <div className="mb-3 text-sm text-indigo-700 font-medium">
+                            Memuat data halaman {currentPage}...
+                        </div>
+                    )}
                     <GuestTable
                         guests={currentGuests}
                         formatDate={formatDate} // Pass the correct formatDate function
@@ -438,7 +644,7 @@ export default function GuestBookPage() {
                     <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
                         <div className="flex items-center gap-4">
                             <div className="text-sm text-gray-600">
-                                Menampilkan <span className="font-medium">{filteredGuests.length > 0 ? indexOfFirstGuest + 1 : 0}</span> - <span className="font-medium">{Math.min(indexOfLastGuest, filteredGuests.length)}</span> dari <span className="font-medium">{filteredGuests.length}</span> hasil
+                                Menampilkan <span className="font-medium">{totalResults > 0 ? indexOfFirstGuest + 1 : 0}</span> - <span className="font-medium">{Math.min(indexOfLastGuest, totalResults)}</span> dari <span className="font-medium">{totalResults}</span> hasil
                             </div>
                             <button 
                                 onClick={() => setIsModalCetak(true)} 
@@ -455,6 +661,7 @@ export default function GuestBookPage() {
             <ExportGuestbookModal
                 isOpen={isModalCetak} 
                 guests={currentGuests}
+                onFetchAllForExport={fetchAllGuestsForExport}
                 formatDate={formatDate}
                 activeFilters={activeFilters}
                 onClose={() => setIsModalCetak(false)} 

@@ -1,10 +1,9 @@
 "use client"; // Diperlukan agar Firebase dan hooks Next.js/React berjalan di browser
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Navbar from '../../../components/Navbar';
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup } from 'firebase/auth';
 import { auth } from '../../../utils/firebase';
-import { useRouter } from 'next/navigation';
 import LoadingScreen from '../LoadingPage';
 
 // --- SVG Ikon untuk Google ---
@@ -23,40 +22,63 @@ const GoogleIcon = ({ className }) => (
     </svg>
 );
 
+async function syncSessionCookie(user) {
+    const idToken = await user.getIdToken();
+    const res = await fetch("/api/auth/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken }),
+    });
+    if (!res.ok) {
+        throw new Error("Gagal membuat session cookie di server");
+    }
+    return res.json();
+}
+
 export default function LoginPage() {
-    const router = useRouter();
     const [isLoading, setIsLoading] = useState(false);
     const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+    const isSigningInRef = useRef(false);
 
     useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, (user) => {
+        const unsubscribe = onAuthStateChanged(auth, async (user) => {
+            if (isSigningInRef.current) {
+                return;
+            }
             if (user) {
-                // Jika ADA user (sudah login), langsung lempar ke halaman utama.
-                console.log("User sudah login, mengarahkan ke beranda...");
-                router.push('/');
+                try {
+                    const sessionData = await syncSessionCookie(user);
+                    window.location.replace(sessionData.status === "verified" ? "/" : "/not-verified");
+                } catch (err) {
+                    console.error("Gagal sinkronisasi sesi:", err);
+                    setIsCheckingAuth(false);
+                }
             } else {
-                // Jika TIDAK ADA user, hentikan pengecekan dan biarkan halaman login ditampilkan.
                 setIsCheckingAuth(false);
             }
         });
 
         // Cleanup listener saat komponen di-unmount untuk menghindari memory leak
         return () => unsubscribe();
-    }, [router]);
+    }, []);
 
     const loginWithGoogle = async () => {
         setIsLoading(true);
+        isSigningInRef.current = true;
         const provider = new GoogleAuthProvider();
 
         try {
             // 1. Tunggu proses popup selesai
-            await signInWithPopup(auth, provider);
+            const credential = await signInWithPopup(auth, provider);
 
-            // 2. Jika berhasil (tidak ada error), baru lakukan redirect
-            console.log("Login Google berhasil, mengarahkan ke halaman utama...");
-            router.push('/');
+            // 2. Buat session cookie di server sebelum navigasi agar Proxy mengenali sesi
+            const sessionData = await syncSessionCookie(credential.user);
+
+            // 3. Redirect penuh agar browser mengirim cookie terbaru ke Proxy
+            window.location.replace(sessionData.status === "verified" ? "/" : "/not-verified");
 
         } catch (error) {
+            isSigningInRef.current = false;
             console.error("Gagal saat proses sign-in popup:", error);
             // Hanya tampilkan alert jika errornya bukan karena user menutup popup
             if (error.code !== 'auth/popup-closed-by-user') {

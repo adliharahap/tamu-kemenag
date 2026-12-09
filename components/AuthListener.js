@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { setUser, clearUser } from "../store/authSlice";
 import { onAuthStateChanged } from "firebase/auth";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { auth, db } from "../utils/firebase";
 import { collection, doc, getCountFromServer, getDoc, getDocs, query, serverTimestamp, setDoc, where, writeBatch } from "firebase/firestore";
 import { setGuestbookCount } from "../store/guestBookLengthSlice";
@@ -93,6 +93,7 @@ const runAutomatedCleanup = async () => {
 export default function AuthListener({ children }) {
   const dispatch = useDispatch();
   const router = useRouter();
+  const pathname = usePathname();
   const [checkingAuth, setCheckingAuth] = useState(true);
 
   useEffect(() => {
@@ -139,6 +140,18 @@ export default function AuthListener({ children }) {
 
           dispatch(setUser(serializableUserData));
 
+          // Sinkronkan session cookie server untuk Next.js Proxy
+          try {
+            const idToken = await currentUser.getIdToken();
+            await fetch("/api/auth/session", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ idToken }),
+            });
+          } catch (sessionError) {
+            console.error("Gagal menyinkronkan session cookie:", sessionError);
+          }
+
           // ⚙️ Langsung redirect jika belum verified ATAU user baru
           if (isNewUser || userData.status !== "verified") {
             router.replace("/not-verified");
@@ -162,7 +175,14 @@ export default function AuthListener({ children }) {
 
         } else {
           dispatch(clearUser());
-          router.replace("/login");
+          try {
+            await fetch("/api/auth/session", { method: "DELETE" });
+          } catch (sessionError) {
+            console.error("Gagal menghapus session cookie:", sessionError);
+          }
+          if (pathname !== "/login") {
+            router.replace("/login");
+          }
           return;
         }
       } catch (error) {
@@ -174,7 +194,7 @@ export default function AuthListener({ children }) {
     });
 
     return () => unsubscribe();
-  }, [dispatch, router]);
+  }, [dispatch, router, pathname]);
 
   // if (checkingAuth) {
   //   return (

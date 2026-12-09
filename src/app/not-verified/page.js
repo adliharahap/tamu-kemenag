@@ -42,6 +42,7 @@ export default function NotVerifiedPage() {
             console.error("Gagal memeriksa status verifikasi:", error);
             // Jika terjadi error, untuk keamanan, kita logout saja.
             await signOut(auth);
+            await fetch("/api/auth/session", { method: "DELETE" });
             router.replace("/login");
         }
       } else {
@@ -57,6 +58,7 @@ export default function NotVerifiedPage() {
   const handleLogout = async () => {
     try {
       await signOut(auth);
+      await fetch("/api/auth/session", { method: "DELETE" });
       router.push("/login");
     } catch (error) {
       console.error("Error signing out:", error);

@@ -58,7 +58,7 @@ const IconCheckCircle = () => (
 
 
 // --- Komponen Utama ---
-export default function ExportGuestbookModal({ isOpen, onClose, guests, formatDate, activeFilters }) {
+export default function ExportGuestbookModal({ isOpen, onClose, guests, onFetchAllForExport, formatDate, activeFilters }) {
     const [currentStep, setCurrentStep] = useState(1);
     const [exportFormat, setExportFormat] = useState('');
     const [pdfOrientation, setPdfOrientation] = useState('portrait');
@@ -92,7 +92,7 @@ export default function ExportGuestbookModal({ isOpen, onClose, guests, formatDa
     };
     
     // --- FUNGSI BARU UNTUK EKSPOR CSV ---
-    const handleExportCsv = () => {
+    const handleExportCsv = (exportGuests) => {
         // Fungsi untuk memastikan data aman untuk CSV (menangani koma di dalam data)
         const escapeCsvCell = (cell) => {
             if (cell === null || cell === undefined) {
@@ -113,7 +113,7 @@ export default function ExportGuestbookModal({ isOpen, onClose, guests, formatDa
         ];
 
         // 2. Ubah data tamu menjadi baris CSV
-        const rows = guests.map(guest => [
+        const rows = exportGuests.map(guest => [
             escapeCsvCell(guest.nama_tamu),
             escapeCsvCell(guest.no_hp),
             escapeCsvCell(guest.instansi),
@@ -157,9 +157,21 @@ export default function ExportGuestbookModal({ isOpen, onClose, guests, formatDa
     const handleExport = async () => {
         setIsProcessing(true);
 
+        let exportGuests = guests;
+        if (onFetchAllForExport) {
+            try {
+                exportGuests = await onFetchAllForExport();
+            } catch (error) {
+                console.error("Gagal mengambil seluruh data untuk ekspor:", error);
+                alert("Gagal mengambil seluruh data tamu untuk ekspor.");
+                setIsProcessing(false);
+                return;
+            }
+        }
+
         // --- Logika Percabangan PDF atau CSV ---
         if (exportFormat === 'csv') {
-            handleExportCsv(); // Panggil fungsi CSV
+            handleExportCsv(exportGuests); // Panggil fungsi CSV
             setIsProcessing(false);
             setIsSuccess(true);
             setTimeout(handleClose, 2000);
@@ -167,7 +179,7 @@ export default function ExportGuestbookModal({ isOpen, onClose, guests, formatDa
         }
         
         if (exportFormat === 'pdf') {
-            const mappedGuests = guests.map(guest => ({
+            const mappedGuests = exportGuests.map(guest => ({
                 nama: guest.nama_tamu,
                 noHp: guest.no_hp,
                 asal: guest.instansi,
