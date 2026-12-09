@@ -1,6 +1,9 @@
+import { createElement } from "react";
 import { NextResponse } from "next/server";
 import ReactPDF from "@react-pdf/renderer";
 import { GenerateBukuTamuPdf } from "@/app/pdf/ExportBukuTamuPdf";
+
+export const maxDuration = 60;
 
 export async function POST(request) {
   try {
@@ -16,21 +19,28 @@ export async function POST(request) {
       return NextResponse.json({ message: "Data tidak lengkap" }, { status: 400 });
     }
 
+    if (Array.isArray(dataTamu) && dataTamu.length > 1000) {
+      return NextResponse.json(
+        { message: "Data terlalu besar untuk server, alihkan ke pemrosesan client." },
+        { status: 413 }
+      );
+    }
+
     // Render komponen React menjadi stream PDF
     const pdfStream = await ReactPDF.renderToStream(
-      <GenerateBukuTamuPdf
-        logoSrc={logoSrc}
-        dataTamu={dataTamu}
-        tanggalFilter={tanggalFilter}
-        alamat={alamat}
-        orientation={pdfOrientation} // Teruskan orientasi ke komponen
-      />
+      createElement(GenerateBukuTamuPdf, {
+        logoSrc,
+        dataTamu,
+        tanggalFilter,
+        alamat,
+        orientation: pdfOrientation,
+      })
     );
 
     const response = new Response(pdfStream, {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `inline; filename="laporan-buku-tamu.pdf"`,
+        'Content-Disposition': `attachment; filename="laporan-buku-tamu.pdf"`,
       },
     });
 

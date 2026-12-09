@@ -137,117 +137,176 @@ function SettingsPage() {
     }
 
     return (
-        <div className="min-h-screen bg-gray-50 p-4 sm:p-6 lg:p-8">
-            <div className="w-full">
-                <header className="mb-8">
-                    <h1 className="text-3xl font-bold text-gray-900">Pengaturan Halaman Utama</h1>
-                    <p className="text-gray-600 mt-1">Atur tampilan dan konten yang akan dilihat oleh tamu.</p>
-                </header>
+        <div className="space-y-5">
+            <header>
+                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#141416]">
+                    Pengaturan Halaman Tamu
+                </h1>
+                <p className="text-sm text-slate-500 mt-0.5">
+                    Atur pesan sambutan, kode QR survei, dan wallpaper latar belakang.
+                </p>
+            </header>
 
-                <form onSubmit={handleSaveSettings} className="space-y-8">
-                    {/* --- [MODIFIKASI] Bagian Pesan Sambutan --- */}
-                    <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-                        <h2 className="text-xl font-semibold text-gray-800 mb-4">Pesan Teks & Modal</h2>
-                        <div className="space-y-6">
-                            
-                            {/* Input Kata Sambutan Dinamis */}
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-2">
-                                    Rangkaian Kata Sambutan (untuk animasi ketik)
-                                </label>
-                                <div className="space-y-3 mb-4">
-                                    {(settings.welcomeMessages || []).map((msg, index) => (
-                                        <div key={index} className="flex items-center gap-3 p-2 border rounded-md bg-gray-50">
-                                            <p className="flex-1 text-sm text-gray-800">{msg}</p>
-                                            <button
-                                                type="button"
-                                                onClick={() => handleRemoveWelcomeMessage(index)}
-                                                className="p-2 text-red-500 hover:bg-red-100 rounded-full"
-                                                aria-label="Hapus pesan"
-                                            >
-                                                <TrashIcon />
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
-                                <div className="flex gap-2">
-                                    <input
-                                        type="text"
-                                        value={newWelcomeMessage}
-                                        onChange={(e) => setNewWelcomeMessage(e.target.value)}
-                                        className="flex-1 block w-full rounded-md border-gray-300 shadow-sm sm:text-sm text-black px-3 py-2.5"
-                                        placeholder="Ketik pesan baru di sini..."
-                                    />
+            <form onSubmit={handleSaveSettings} className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                {/* Pesan teks dan modal */}
+                <div className="lg:col-span-7 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/70 space-y-5">
+                    <h2 className="text-base font-semibold text-[#141416]">Pesan Teks & Modal Sukses</h2>
+
+                    <div>
+                        <label className="block text-xs font-semibold text-slate-600 mb-2">
+                            Rangkaian Kata Sambutan (animasi ketik)
+                        </label>
+                        <div className="space-y-2 mb-3">
+                            {(settings.welcomeMessages || []).map((msg, index) => (
+                                <div key={index} className="flex items-center gap-3 px-3 py-2 rounded-xl bg-[#F4F5F7] border border-slate-200/70">
+                                    <p className="flex-1 text-xs sm:text-sm text-[#141416]">{msg}</p>
                                     <button
                                         type="button"
-                                        onClick={handleAddWelcomeMessage}
-                                        className="inline-flex items-center gap-2 px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700"
+                                        onClick={() => handleRemoveWelcomeMessage(index)}
+                                        className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors"
+                                        aria-label="Hapus pesan"
                                     >
-                                        <PlusIcon />
-                                        <span>Tambah</span>
+                                        <TrashIcon />
                                     </button>
-                                </div>
-                            </div>
-                            <hr/>
-
-                            {/* Input Pesan Sukses, Link QR, dan Toggle */}
-                            <div>
-                                <label htmlFor="successMessage" className="block text-sm font-medium text-gray-700">Pesan di Modal Sukses</label>
-                                <textarea id="successMessage" name="successMessage" rows="4" value={settings.successMessage || ''} onChange={handleInputChange} className="mt-1 block w-full rounded-md border-gray-300 shadow-sm sm:text-sm text-black px-3 py-2.5" />
-                            </div>
-                            <div>
-                                <label htmlFor="qrLink" className="block text-sm font-medium text-gray-700">Link untuk QR Code</label>
-                                <input type="url" id="qrLink" name="qrLink" value={settings.qrLink || ''} onChange={handleInputChange} className="mt-1 block w-full rounded-md border-gray-300 shadow-sm sm:text-sm text-black px-3 py-2.5" />
-                            </div>
-                            <div className="flex items-center justify-between pt-2">
-                                <span className="flex-grow flex flex-col">
-                                    <span className="text-sm font-medium text-gray-900">Tampilkan QR Code di Modal</span>
-                                    <span className="text-sm text-gray-500">Jika nonaktif, hanya pesan sukses yang muncul.</span>
-                                </span>
-                                <button type="button" className={`${settings.showQRCode ? 'bg-indigo-600' : 'bg-gray-200'} relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors`} role="switch" aria-checked={settings.showQRCode} onClick={() => setSettings(prev => ({ ...prev, showQRCode: !prev.showQRCode }))}>
-                                    <span className={`${settings.showQRCode ? 'translate-x-5' : 'translate-x-0'} pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition`}/>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* --- Bagian Pengaturan Wallpaper --- */}
-                    <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
-                        <h2 className="text-xl font-semibold text-gray-800 mb-4">Wallpaper Latar Belakang</h2>
-                        <div className="space-y-3 mb-6">
-                            {(settings.wallpapers || []).map((wallpaper, index) => (
-                                <div key={index} className="flex items-center gap-3 p-2 border rounded-md">
-                                    <img src={wallpaper} alt={`Wallpaper ${index + 1}`} className="w-16 h-10 object-cover rounded" />
-                                    <p className="flex-1 text-sm text-gray-600 truncate">{wallpaper}</p>
-                                    <button type="button" onClick={() => handleRemoveWallpaper(index)} className="p-2 text-red-500 hover:bg-red-100 rounded-full"><TrashIcon /></button>
                                 </div>
                             ))}
                         </div>
-                        <div className="mb-4">
-                            <label htmlFor="newWallpaper" className="block text-sm font-medium text-gray-700 mb-1">URL Wallpaper Baru (HTTPS)</label>
-                            <div className="flex gap-2">
-                                <input type="url" id="newWallpaper" value={newWallpaper} onChange={(e) => setNewWallpaper(e.target.value)} className="flex-1 block w-full rounded-md border-gray-300 shadow-sm sm:text-sm text-black px-3 py-2.5" placeholder="https://images.unsplash.com/..."/>
-                                <button type="button" onClick={handleAddWallpaper} className="inline-flex items-center gap-2 px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700"><PlusIcon /><span>Tambah</span></button>
-                            </div>
-                        </div>
-                        <div>
-                            <label htmlFor="wallpaperDelay" className="block text-sm font-medium text-gray-700">Jeda Perpindahan Wallpaper (detik)</label>
-                            <input type="number" id="wallpaperDelay" name="wallpaperDelay" min="1" value={settings.wallpaperDelay || 1} onChange={handleInputChange} className="mt-1 block w-40 rounded-md border-gray-300 shadow-sm sm:text-sm text-black px-3 py-2.5" />
+                        <div className="flex flex-col sm:flex-row gap-2">
+                            <input
+                                type="text"
+                                value={newWelcomeMessage}
+                                onChange={(e) => setNewWelcomeMessage(e.target.value)}
+                                className="flex-1 min-h-[44px] rounded-xl bg-[#F4F5F7] border border-slate-200 text-sm text-[#141416] px-3.5 py-2 focus:outline-none focus:bg-white focus:border-[#141416]"
+                                placeholder="Ketik pesan baru di sini..."
+                            />
+                            <button
+                                type="button"
+                                onClick={handleAddWelcomeMessage}
+                                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl text-white bg-[#141416] hover:bg-slate-800 transition-colors"
+                            >
+                                <PlusIcon />
+                                <span>Tambah</span>
+                            </button>
                         </div>
                     </div>
 
-                    {/* Tombol Simpan */}
-                    <div className="flex justify-end pt-4">
-                        <button
-                            type="submit"
-                            disabled={isSaving}
-                            className="px-6 py-3 bg-green-600 text-white font-semibold rounded-lg shadow-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:bg-gray-400 disabled:cursor-not-allowed"
-                        >
-                            {isSaving ? 'Menyimpan...' : 'Simpan Pengaturan'}
-                        </button>
+                    <div className="border-t border-slate-100 pt-4 space-y-4">
+                        <div>
+                            <label htmlFor="successMessage" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                                Pesan di Modal Sukses
+                            </label>
+                            <textarea
+                                id="successMessage"
+                                name="successMessage"
+                                rows="3"
+                                value={settings.successMessage || ''}
+                                onChange={handleInputChange}
+                                className="block w-full rounded-xl bg-[#F4F5F7] border border-slate-200 text-sm text-[#141416] px-3.5 py-2.5 focus:outline-none focus:bg-white focus:border-[#141416]"
+                            />
+                        </div>
+
+                        <div>
+                            <label htmlFor="qrLink" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                                Link untuk QR Code
+                            </label>
+                            <input
+                                type="url"
+                                id="qrLink"
+                                name="qrLink"
+                                value={settings.qrLink || ''}
+                                onChange={handleInputChange}
+                                className="block w-full min-h-[44px] rounded-xl bg-[#F4F5F7] border border-slate-200 text-sm text-[#141416] px-3.5 py-2 focus:outline-none focus:bg-white focus:border-[#141416]"
+                            />
+                        </div>
+
+                        <div className="flex items-center justify-between gap-4 pt-1">
+                            <div>
+                                <p className="text-sm font-medium text-[#141416]">Tampilkan QR Code di Modal</p>
+                                <p className="text-xs text-slate-500">Jika nonaktif, hanya pesan sukses yang muncul.</p>
+                            </div>
+                            <button
+                                type="button"
+                                className={`${settings.showQRCode ? 'bg-emerald-600' : 'bg-slate-300'} relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors`}
+                                role="switch"
+                                aria-checked={settings.showQRCode}
+                                onClick={() => setSettings(prev => ({ ...prev, showQRCode: !prev.showQRCode }))}
+                            >
+                                <span className={`${settings.showQRCode ? 'translate-x-5' : 'translate-x-0'} pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition`} />
+                            </button>
+                        </div>
                     </div>
-                </form>
-            </div>
+                </div>
+
+                {/* Pengaturan wallpaper dan tombol simpan */}
+                <div className="lg:col-span-5 space-y-5">
+                    <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/70 space-y-4">
+                        <h2 className="text-base font-semibold text-[#141416]">Wallpaper Latar Belakang</h2>
+                        <div className="space-y-2">
+                            {(settings.wallpapers || []).map((wallpaper, index) => (
+                                <div key={index} className="flex items-center gap-3 p-2 rounded-xl bg-[#F4F5F7] border border-slate-200/70">
+                                    <img src={wallpaper} alt={`Wallpaper ${index + 1}`} className="w-16 h-10 object-cover rounded-lg shrink-0" />
+                                    <p className="flex-1 text-xs text-slate-600 truncate">{wallpaper}</p>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleRemoveWallpaper(index)}
+                                        className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors"
+                                        aria-label="Hapus wallpaper"
+                                    >
+                                        <TrashIcon />
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div>
+                            <label htmlFor="newWallpaper" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                                URL Wallpaper Baru (HTTPS)
+                            </label>
+                            <div className="flex flex-col sm:flex-row gap-2">
+                                <input
+                                    type="url"
+                                    id="newWallpaper"
+                                    value={newWallpaper}
+                                    onChange={(e) => setNewWallpaper(e.target.value)}
+                                    className="flex-1 min-h-[44px] rounded-xl bg-[#F4F5F7] border border-slate-200 text-sm text-[#141416] px-3.5 py-2 focus:outline-none focus:bg-white focus:border-[#141416]"
+                                    placeholder="https://images.unsplash.com/..."
+                                />
+                                <button
+                                    type="button"
+                                    onClick={handleAddWallpaper}
+                                    className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl text-white bg-[#141416] hover:bg-slate-800 transition-colors"
+                                >
+                                    <PlusIcon />
+                                    <span>Tambah</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label htmlFor="wallpaperDelay" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                                Jeda Perpindahan Wallpaper (detik)
+                            </label>
+                            <input
+                                type="number"
+                                id="wallpaperDelay"
+                                name="wallpaperDelay"
+                                min="1"
+                                value={settings.wallpaperDelay || 1}
+                                onChange={handleInputChange}
+                                className="w-36 min-h-[44px] rounded-xl bg-[#F4F5F7] border border-slate-200 text-sm text-[#141416] px-3.5 py-2 focus:outline-none focus:bg-white focus:border-[#141416]"
+                            />
+                        </div>
+                    </div>
+
+                    <button
+                        type="submit"
+                        disabled={isSaving}
+                        className="w-full min-h-[48px] px-6 py-3 bg-[#141416] text-white text-sm font-semibold rounded-full hover:bg-slate-800 disabled:bg-slate-400 disabled:cursor-not-allowed transition-colors"
+                    >
+                        {isSaving ? 'Menyimpan...' : 'Simpan Pengaturan'}
+                    </button>
+                </div>
+            </form>
         </div>
     );
 }

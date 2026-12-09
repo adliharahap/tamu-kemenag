@@ -1,67 +1,88 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import SidebarContent from "./sidebarContent";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 import { auth } from "../../../utils/firebase";
 import LogoutModal from "../../../components/LogOutModal";
 import { handleLogout } from "../../../utils/handleLogOut";
 
-
-const HomeIcon = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>;
-const UserIcon = ({ className }) => <svg viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" width="24" height="24" stroke="currentColor" className={className}><g id="SVGRepo_bgCarrier" strokeWidth="0"></g><g id="SVGRepo_tracerCarrier" strokeLinecap="round" strokeLinejoin="round"></g><g id="SVGRepo_iconCarrier"> <path d="M8 7C9.65685 7 11 5.65685 11 4C11 2.34315 9.65685 1 8 1C6.34315 1 5 2.34315 5 4C5 5.65685 6.34315 7 8 7Z"></path> <path d="M14 12C14 10.3431 12.6569 9 11 9H5C3.34315 9 2 10.3431 2 12V15H14V12Z"></path> </g></svg>
-const ClipboardListIcon = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="M12 11h4"></path><path d="M12 16h4"></path><path d="M8 11h.01"></path><path d="M8 16h.01"></path></svg>;
-const LayoutIcon = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>; 
-const SettingsIcon = ({ className }) => (
-  <svg 
-    viewBox="0 0 1024 1024" 
-    xmlns="http://www.w3.org/2000/svg" 
-    fill="currentColor" // Menggunakan currentColor agar warna bisa diubah via CSS
-    className={className}
-    width="24"
-    height="24"
-  >
-    <path d="M600.704 64a32 32 0 0 1 30.464 22.208l35.2 109.376c14.784 7.232 28.928 15.36 42.432 24.512l112.384-24.192a32 32 0 0 1 34.432 15.36L944.32 364.8a32 32 0 0 1-4.032 37.504l-77.12 85.12a357.12 357.12 0 0 1 0 49.024l77.12 85.248a32 32 0 0 1 4.032 37.504l-88.704 153.6a32 32 0 0 1-34.432 15.296L708.8 803.904c-13.44 9.088-27.648 17.28-42.368 24.512l-35.264 109.376A32 32 0 0 1 600.704 960H423.296a32 32 0 0 1-30.464-22.208L357.696 828.48a351.616 351.616 0 0 1-42.56-24.64l-112.32 24.256a32 32 0 0 1-34.432-15.36L79.68 659.2a32 32 0 0 1 4.032-37.504l77.12-85.248a357.12 357.12 0 0 1 0-48.896l-77.12-85.248A32 32 0 0 1 79.68 364.8l88.704-153.6a32 32 0 0 1 34.432-15.296l112.32 24.256c13.568-9.152 27.776-17.408 42.56-24.64l35.2-109.312A32 32 0 0 1 423.232 64H600.64zm-23.424 64H446.72l-36.352 113.088-24.512 11.968a294.113 294.113 0 0 0-34.816 20.096l-22.656 15.36-116.224-25.088-65.28 113.152 79.68 88.192-1.92 27.136a293.12 293.12 0 0 0 0 40.192l1.92 27.136-79.808 88.192 65.344 113.152 116.224-25.024 22.656 15.296a294.113 294.113 0 0 0 34.816 20.096l24.512 11.968L446.72 896h130.688l36.48-113.152 24.448-11.904a288.282 288.282 0 0 0 34.752-20.096l22.592-15.296 116.288 25.024 65.28-113.152-79.744-88.192 1.92-27.136a293.12 293.12 0 0 0 0-40.256l-1.92-27.136 79.808-88.128-65.344-113.152-116.288 24.96-22.592-15.232a287.616 287.616 0 0 0-34.752-20.096l-24.448-11.904L577.344 128zM512 320a192 192 0 1 1 0 384 192 192 0 0 1 0-384zm0 64a128 128 0 1 0 0 256 128 128 0 0 0 0-256z"></path>
+const HomeIcon = ({ className }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+    <polyline points="9 22 9 12 15 12 15 22" />
   </svg>
 );
 
-// --- Array Navigasi yang Telah Diperbarui ---
+const ClipboardListIcon = ({ className }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
+    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+    <path d="M12 11h4" />
+    <path d="M12 16h4" />
+    <path d="M8 11h.01" />
+    <path d="M8 16h.01" />
+  </svg>
+);
+
+const UserIcon = ({ className }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+    <circle cx="12" cy="7" r="4" />
+  </svg>
+);
+
+const SettingsIcon = ({ className }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+  </svg>
+);
+
+const LayoutIcon = ({ className }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+    <line x1="3" y1="9" x2="21" y2="9" />
+    <line x1="9" y1="21" x2="9" y2="9" />
+  </svg>
+);
+
+const LogoutIcon = ({ className }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+    <polyline points="16 17 21 12 16 7" />
+    <line x1="21" y1="12" x2="9" y2="12" />
+  </svg>
+);
+
 const navigation = [
-  { name: 'Dashboard', href: '/admin', icon: HomeIcon, },
-  { name: 'User', href: '/admin/user', icon: UserIcon, },
-  { name: 'Data Buku Tamu', href: '/admin/bukutamu', icon: ClipboardListIcon, },
-  { name: 'Halaman Tamu', href: '/', icon: LayoutIcon, },
-  { name: 'Pengaturan', href: '/admin/settings', icon: SettingsIcon, },
+  { name: "Dashboard", shortName: "Dashboard", href: "/admin", icon: HomeIcon },
+  { name: "Buku Tamu", shortName: "Tamu", href: "/admin/bukutamu", icon: ClipboardListIcon },
+  { name: "Pengguna", shortName: "Pengguna", href: "/admin/user", icon: UserIcon },
+  { name: "Pengaturan", shortName: "Atur", href: "/admin/settings", icon: SettingsIcon },
+  { name: "Halaman Tamu", shortName: "Form", href: "/", icon: LayoutIcon },
 ];
 
-
-// --- SVG Icon Components ---
-const MenuIcon = ({ className }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="4" x2="20" y1="12" y2="12" /><line x1="4" x2="20" y1="6" y2="6" /><line x1="4" x2="20" y1="18" y2="18" /></svg>;
-
 export default function DashboardLayout({ children }) {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isLogout, setIsLogout] = useState(false);
   const router = useRouter();
-  const { user} = useSelector((state) => state.auth);
+  const { user } = useSelector((state) => state.auth);
   const pathname = usePathname();
 
-  const activeNav = navigation.find(item => item.href === pathname);
-  const activeName = activeNav ? activeNav.name : "";
+  useEffect(() => {
+    const unsubscribe = auth.onAuthStateChanged((currentUser) => {
+      if (!currentUser) {
+        router.push("/login");
+      }
+    });
+    return () => unsubscribe();
+  }, [router]);
 
-useEffect(() => {
-  const unsubscribe = auth.onAuthStateChanged((currentUser) => {
-    if (!currentUser) {
-      router.push("/login");
-    }
-  });
-
-  return () => unsubscribe();
-}, [router]);
+  const userInitial = (user?.name || "A").charAt(0).toUpperCase();
 
   return (
-    <div className="min-h-screen bg-slate-200">
-
-      <LogoutModal 
+    <div className="min-h-screen bg-[#F4F5F7] text-[#141416]">
+      <LogoutModal
         isOpen={isLogout}
         onConfirm={() => handleLogout(router)}
         onClose={() => setIsLogout(false)}
@@ -69,33 +90,98 @@ useEffect(() => {
 
       {user?.status === "verified" && (
         <>
-          <div
-            className={`fixed inset-0 z-50 bg-gray-900/80 lg:hidden transition-opacity duration-300 ease-linear ${sidebarOpen ? "opacity-100" : "opacity-0 pointer-events-none"}`}
-            onClick={() => setSidebarOpen(false)}
-          />
+          <header className="sticky top-0 z-40 bg-[#F4F5F7]/95 border-b border-slate-200/80">
+            <div className="max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 h-16 flex items-center justify-between gap-4">
+              <Link href="/admin" className="flex items-center gap-2.5 shrink-0">
+                <img
+                  src="/logo3.png"
+                  alt="Logo Kemenag"
+                  className="h-8 w-8 rounded-lg object-contain"
+                />
+                <span className="text-lg font-bold tracking-tight text-[#141416]">
+                  Tamu Kemenag
+                </span>
+              </Link>
 
-          {/* Mobile Sidebar */}
-          <div className={`fixed inset-y-0 left-0 z-50 flex w-full max-w-xs transform transition-transform duration-300 ease-in-out lg:hidden ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}>
-             <SidebarContent onClose={() => setSidebarOpen(false)} user={user} navigation={navigation} onLogout={() => setIsLogout(true)} />
-          </div>
+              <nav className="hidden md:flex items-center gap-1 bg-white p-1.5 rounded-full border border-slate-200/80">
+                {navigation.map((item) => {
+                  const isActive = pathname === item.href;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors whitespace-nowrap ${
+                        isActive
+                          ? "bg-[#141416] text-white"
+                          : "text-slate-600 hover:text-[#141416] hover:bg-slate-100"
+                      }`}
+                    >
+                      {item.name}
+                    </Link>
+                  );
+                })}
+              </nav>
 
-          {/* Desktop Sidebar */}
-          <div className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-72 lg:flex-col">
-             <SidebarContent user={user} navigation={navigation} onLogout={() => setIsLogout(true)} />
-          </div>
+              <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                <div className="hidden sm:flex items-center gap-2.5 bg-white pl-1.5 pr-3 py-1 rounded-full border border-slate-200/80">
+                  {user?.photoURL ? (
+                    <img
+                      src={user.photoURL}
+                      alt={user.name || "Pengguna"}
+                      className="h-7 w-7 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="h-7 w-7 rounded-full bg-[#141416] text-white text-xs font-semibold flex items-center justify-center">
+                      {userInitial}
+                    </span>
+                  )}
+                  <span className="text-xs font-medium text-slate-700 max-w-[120px] truncate">
+                    {user?.name || "Admin"}
+                  </span>
+                </div>
 
-          <div className="lg:pl-72">
-            {/* Mobile Topbar */}
-            <div className="sticky top-0 z-40 flex h-16 items-center gap-x-4 border-b border-white/10 bg-slate-900 px-4 lg:hidden">
-              <button className="p-2.5 text-gray-400" onClick={() => setSidebarOpen(true)}>
-                <MenuIcon className="h-6 w-6" />
-              </button>
-              <div className="flex-1 text-lg font-semibold text-white">{activeName}</div>
+                <button
+                  onClick={() => setIsLogout(true)}
+                  aria-label="Keluar dari akun"
+                  title="Keluar"
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-white border border-slate-200/80 text-slate-600 hover:text-red-600 hover:border-red-200 transition-colors"
+                >
+                  <LogoutIcon className="h-5 w-5" />
+                </button>
+              </div>
             </div>
+          </header>
 
-            {/* Main Content */}
-            {user?.status == "verified" && (<main className="">{children}</main>)}
-          </div>
+          <main className="max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 pt-5 pb-24 md:pb-10">
+            {children}
+          </main>
+
+          {/* Navigasi bawah khusus layar mobile agar nyaman dijangkau ibu jari */}
+          <nav
+            aria-label="Navigasi utama mobile"
+            className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 px-2 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
+          >
+            <div className="grid grid-cols-5 gap-1">
+              {navigation.map((item) => {
+                const Icon = item.icon;
+                const isActive = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`min-h-[44px] flex flex-col items-center justify-center rounded-xl px-1 py-1 text-[11px] font-medium transition-colors ${
+                      isActive
+                        ? "bg-[#141416] text-white"
+                        : "text-slate-500 hover:text-[#141416]"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 mb-0.5" />
+                    <span className="truncate max-w-full">{item.shortName}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </nav>
         </>
       )}
     </div>

@@ -38,6 +38,8 @@ import { useSelector } from 'react-redux';
 import GuestDataStatusAlert from '../../../../components/GuestDataStatusAlert';
 import ExportGuestbookModal from '../../../../components/ExportGuestbookModal';
 
+const GOOGLE_SHEETS_URL = 'https://docs.google.com/spreadsheets/d/1NqJUWIiun8X2NOab_rq0LqVce5ocrcjdDQE_V3Cloxk/edit?usp=sharing';
+
 // Helper untuk memetakan dokumen Firestore ke format tamu yang konsisten
 function mapGuestDoc(docSnap) {
     const data = docSnap.data();
@@ -637,7 +639,7 @@ export default function GuestBookPage() {
 
     // --- RENDER ---
     return (
-        <div className="min-h-screen flex">
+        <div className="space-y-5">
             {/* bagian Modal */}
             <DeleteGuestModal
                 isOpen={isModalDeleteGuestOpen}
@@ -652,66 +654,114 @@ export default function GuestBookPage() {
                 onSave={handleUpdatedGuest}
                 guestData={editGuestData}
             />
-            <div className="bg-slate-50 shadow-md overflow-hidden flex-1 rounded-xl">
-                <div className="p-6 sm:p-8">
-                    {/* --- HEADER --- */}
-                    <div className="flex flex-col sm:flex-row justify-between sm:items-center mb-8">
-                        <div>
-                            <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Buku Tamu Digital</h1>
-                            <p className="text-gray-500 mt-1">Kementerian Agama Kota Medan</p>
-                        </div>
-                        <div className="text-sm sm:text-base text-black bg-gray-300 px-4 py-2 rounded-lg text-center mt-4 sm:mt-0">
-                            {currentDate}
-                        </div>
-                    </div>
+            {/* Header halaman */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#141416]">
+                        Data Buku Tamu
+                    </h1>
+                    <p className="text-sm text-slate-500 mt-0.5">
+                        Kementerian Agama Kota Medan • {currentDate}
+                    </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                    <a
+                        href={GOOGLE_SHEETS_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="min-h-[40px] inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-slate-200/80 text-xs font-semibold text-[#141416] hover:bg-slate-50 transition-colors"
+                    >
+                        <span>Buka Google Spreadsheet</span>
+                        <span aria-hidden="true">↗</span>
+                    </a>
+                    <button
+                        type="button"
+                        onClick={() => setIsModalCetak(true)}
+                        className="min-h-[44px] inline-flex items-center justify-center gap-2 bg-[#141416] text-white text-sm font-semibold px-5 py-2.5 rounded-full hover:bg-slate-800 transition-colors"
+                    >
+                        <PrintIcon className="h-4 w-4" />
+                        <span>Cetak / Ekspor</span>
+                    </button>
+                </div>
+            </div>
 
-                    {/* --- SEARCH & FILTER CONTROLS --- */}
-                    <div className="mb-4 flex flex-col sm:flex-row items-center gap-4">
-                        <div className="relative w-full sm:flex-1 sm:w-auto">
-                            <input
-                                type="text"
-                                placeholder="Cari nama atau instansi..."
-                                value={filterSearch}
-                                onChange={(e) => {
-                                    setFilterSearch(e.target.value);
-                                    setCurrentPage(1);
-                                }}
-                                className="w-full sm:max-w-[400px] pl-10 pr-4 py-2 border border-gray-600 rounded-lg text-slate-900 focus:border-gray-900 placeholder:text-slate-500 bg-white"
+            {/* Panel kontrol pencarian, filter, dan cadangan Google Sheet */}
+            <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/70 space-y-4">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div className="relative w-full lg:max-w-sm">
+                        <input
+                            type="text"
+                            placeholder="Cari nama atau instansi..."
+                            value={filterSearch}
+                            onChange={(e) => {
+                                setFilterSearch(e.target.value);
+                                setCurrentPage(1);
+                            }}
+                            className="w-full min-h-[44px] pl-10 pr-4 py-2 bg-[#F4F5F7] border border-slate-200 rounded-xl text-sm text-[#141416] placeholder:text-slate-500 focus:outline-none focus:bg-white focus:border-[#141416] transition-colors"
+                        />
+                        <SearchIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <div className="relative">
+                            <button
+                                type="button"
+                                onClick={() => setIsFilterVisible((visible) => !visible)}
+                                aria-expanded={isFilterVisible}
+                                aria-controls="guest-filter-panel"
+                                className="min-h-[44px] inline-flex items-center justify-center gap-2 bg-[#F4F5F7] hover:bg-slate-200/70 text-[#141416] text-xs font-semibold px-4 py-2 rounded-xl transition-colors"
+                            >
+                                <FilterIcon className="h-4 w-4" />
+                                <span>{isFilterVisible ? 'Tutup Filter' : 'Filter Data'}</span>
+                            </button>
+                            <FilterPanel
+                                isVisible={isFilterVisible}
+                                onClose={() => setIsFilterVisible(false)}
+                                onApply={handleApplyFilters}
+                                startDate={filterStartDate}
+                                onStartDateChange={setFilterStartDate}
+                                endDate={filterEndDate}
+                                onEndDateChange={setFilterEndDate}
+                                month={filterMonth}
+                                onMonthChange={setFilterMonth}
+                                year={filterYear}
+                                onYearChange={setFilterYear}
                             />
-                            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-900" />
                         </div>
-                        <div className="w-full sm:w-auto flex flex-wrap gap-2">
-                            {!isFilterVisible && (
-                                <button onClick={() => setIsFilterVisible(true)} className="flex items-center justify-center w-full sm:w-auto bg-indigo-700 text-white border border-indigo-500 font-semibold py-2 px-4 rounded-lg hover:bg-indigo-600 transition duration-300">
-                                    <FilterIcon className="h-5 w-5 mr-2" />
-                                    Tambah Filter Data
-                                </button>
-                            )}
-                            <button
-                                onClick={handleSyncToSheet}
-                                disabled={isSyncingSheet}
-                                className="flex items-center justify-center w-full sm:w-auto bg-emerald-700 text-white font-semibold py-2 px-4 rounded-lg hover:bg-emerald-600 transition duration-300 disabled:opacity-50"
-                            >
-                                {isSyncingSheet ? "Memproses..." : "Sync ke Sheet"}
-                            </button>
-                            <button
-                                onClick={handlePullPendingFromSheet}
-                                disabled={isSyncingSheet}
-                                className="flex items-center justify-center w-full sm:w-auto bg-amber-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-amber-500 transition duration-300 disabled:opacity-50"
-                            >
-                                Tarik Pending Sheet
-                            </button>
-                        </div>
+                        <button
+                            type="button"
+                            onClick={handleSyncToSheet}
+                            disabled={isSyncingSheet}
+                            title="Salin seluruh data tamu yang belum masuk ke Google Spreadsheet"
+                            className="min-h-[44px] inline-flex items-center justify-center bg-emerald-600 text-white text-xs font-semibold px-4 py-2 rounded-xl hover:bg-emerald-700 transition-colors disabled:opacity-50"
+                        >
+                            {isSyncingSheet ? "Memproses..." : "Cadangkan ke Google Sheet"}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handlePullPendingFromSheet}
+                            disabled={isSyncingSheet}
+                            title="Ambil data tamu yang sempat tersimpan sementara di Google Sheet saat sistem gangguan"
+                            className="min-h-[44px] inline-flex items-center justify-center bg-amber-500 text-white text-xs font-semibold px-4 py-2 rounded-xl hover:bg-amber-600 transition-colors disabled:opacity-50"
+                        >
+                            Pulihkan Data dari Sheet
+                        </button>
                     </div>
+                </div>
 
-                    {sheetSyncStatus && (
-                        <div className="mb-4 px-4 py-2.5 rounded-lg bg-slate-100 border border-slate-300 text-sm text-slate-800 flex items-center justify-between">
-                            <span>{sheetSyncStatus}</span>
-                            <button onClick={() => setSheetSyncStatus('')} className="text-slate-500 hover:text-slate-800 font-semibold ml-4">
-                                Tutup
-                            </button>
-                        </div>
-                    )}
+                <p className="text-xs text-slate-500">
+                    <span className="font-semibold text-emerald-700">Cadangkan ke Google Sheet:</span> menyalin data tamu lama atau terlewat ke Spreadsheet.{" "}
+                    <span className="font-semibold text-amber-700">Pulihkan Data dari Sheet:</span> mengambil data tamu yang sempat tersimpan di Spreadsheet saat sistem utama gangguan.
+                </p>
+
+                {sheetSyncStatus && (
+                    <div className="px-4 py-2.5 rounded-xl bg-[#F4F5F7] border border-slate-200 text-xs text-[#141416] flex items-center justify-between">
+                        <span>{sheetSyncStatus}</span>
+                        <button onClick={() => setSheetSyncStatus('')} className="text-slate-500 hover:text-[#141416] font-semibold ml-4">
+                            Tutup
+                        </button>
+                    </div>
+                )}
+            </div>
 
                     <div className='w-full my-10'>
                         {status && (
@@ -743,21 +793,6 @@ export default function GuestBookPage() {
                             </div>
                         </div>
                     )}
-
-                    {/* --- FILTER PANEL --- */}
-                    <FilterPanel
-                        isVisible={isFilterVisible}
-                        onClose={() => setIsFilterVisible(false)}
-                        onApply={handleApplyFilters}
-                        startDate={filterStartDate}
-                        onStartDateChange={setFilterStartDate}
-                        endDate={filterEndDate}
-                        onEndDateChange={setFilterEndDate}
-                        month={filterMonth}
-                        onMonthChange={setFilterMonth}
-                        year={filterYear}
-                        onYearChange={setFilterYear}
-                    />
 
                     {/* --- SELECTED GUESTS INFO & ACTIONS --- */}
                     {selectedGuests.length > 0 && (
@@ -795,22 +830,12 @@ export default function GuestBookPage() {
                     />
 
                     {/* --- PAGINATION & FOOTER --- */}
-                    <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-                        <div className="flex items-center gap-4">
-                            <div className="text-sm text-gray-600">
-                                Menampilkan <span className="font-medium">{totalResults > 0 ? indexOfFirstGuest + 1 : 0}</span> - <span className="font-medium">{Math.min(indexOfLastGuest, totalResults)}</span> dari <span className="font-medium">{totalResults}</span> hasil
-                            </div>
-                            <button 
-                                onClick={() => setIsModalCetak(true)} 
-                                className="flex items-center text-sm bg-red-600 text-white font-semibold py-2 px-3 rounded-lg hover:bg-red-700 transition duration-300">
-                                <PrintIcon className="h-4 w-4 mr-2" />
-                                Cetak
-                            </button>
+                    <div className="bg-white rounded-2xl px-5 py-4 border border-slate-200/70 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div className="text-xs text-slate-500 tabular-nums">
+                            Menampilkan <span className="font-semibold text-[#141416]">{totalResults > 0 ? indexOfFirstGuest + 1 : 0}</span> - <span className="font-semibold text-[#141416]">{Math.min(indexOfLastGuest, totalResults)}</span> dari <span className="font-semibold text-[#141416]">{totalResults}</span> hasil
                         </div>
                         <Pagination currentPage={currentPage} totalPages={totalPages} onNext={handleNextPage} onPrev={handlePrevPage} />
                     </div>
-                </div>
-            </div>
 
             <ExportGuestbookModal
                 isOpen={isModalCetak} 

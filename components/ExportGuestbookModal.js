@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 
 // --- Komponen Ikon SVG ---
 const IconX = () => (
@@ -57,12 +57,29 @@ const IconCheckCircle = () => (
 );
 
 
+const SERVER_PDF_MAX_ROWS = 400;
+const SERVER_PDF_TIMEOUT_MS = 8500;
+
+const downloadBlob = (blob, filename) => {
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', filename);
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+};
+
 // --- Komponen Utama ---
 export default function ExportGuestbookModal({ isOpen, onClose, guests, onFetchAllForExport, formatDate, activeFilters }) {
     const [currentStep, setCurrentStep] = useState(1);
     const [exportFormat, setExportFormat] = useState('');
     const [pdfOrientation, setPdfOrientation] = useState('portrait');
     const [isProcessing, setIsProcessing] = useState(false);
+    const [processingMessage, setProcessingMessage] = useState('Sedang menyiapkan file Anda...');
+    const [exportError, setExportError] = useState('');
     const [isSuccess, setIsSuccess] = useState(false);
 
     const formatDisplayDate = (dateString) => {
@@ -71,23 +88,27 @@ export default function ExportGuestbookModal({ isOpen, onClose, guests, onFetchA
         return `${day}/${month}/${year}`;
     };
 
-    const resetModal = () => {
+    const resetModal = useCallback(() => {
         setTimeout(() => {
             setCurrentStep(1);
             setExportFormat('');
             setPdfOrientation('portrait');
             setIsProcessing(false);
+            setProcessingMessage('Sedang menyiapkan file Anda...');
+            setExportError('');
             setIsSuccess(false);
         }, 300);
-    };
+    }, []);
 
-    const handleClose = () => {
+    const handleClose = useCallback(() => {
+        if (isProcessing) return;
         onClose();
         resetModal();
-    };
+    }, [isProcessing, onClose, resetModal]);
 
     const handleFormatSelect = (format) => {
         setExportFormat(format);
+        setExportError('');
         setCurrentStep(2);
     };
     
@@ -153,9 +174,28 @@ export default function ExportGuestbookModal({ isOpen, onClose, guests, onFetchA
         }
     };
 
+    const generatePdfOnClient = async ({ dataTamu, tanggalFilter, alamat, orientation }) => {
+        const [{ pdf }, { GenerateBukuTamuPdf }] = await Promise.all([
+            import('@react-pdf/renderer'),
+            import('../src/app/pdf/ExportBukuTamuPdf'),
+        ]);
+        const logoSrc = `${window.location.origin}/logo3.png`;
+        return await pdf(
+            <GenerateBukuTamuPdf
+                logoSrc={logoSrc}
+                dataTamu={dataTamu}
+                tanggalFilter={tanggalFilter}
+                alamat={alamat}
+                orientation={orientation}
+            />
+        ).toBlob();
+    };
+
     // --- FUNGSI UTAMA UNTUK EKSPOR ---
     const handleExport = async () => {
         setIsProcessing(true);
+        setExportError('');
+        setProcessingMessage('Mengambil data tamu dari database...');
 
         let exportGuests = guests;
         if (onFetchAllForExport) {
@@ -163,19 +203,26 @@ export default function ExportGuestbookModal({ isOpen, onClose, guests, onFetchA
                 exportGuests = await onFetchAllForExport();
             } catch (error) {
                 console.error("Gagal mengambil seluruh data untuk ekspor:", error);
-                alert("Gagal mengambil seluruh data tamu untuk ekspor.");
+                setExportError("Gagal mengambil seluruh data tamu untuk ekspor. Silakan coba lagi.");
                 setIsProcessing(false);
                 return;
             }
         }
 
+        if (!exportGuests || exportGuests.length === 0) {
+            setExportError("Tidak ada data tamu pada filter yang dipilih.");
+            setIsProcessing(false);
+            return;
+        }
+
         // --- Logika Percabangan PDF atau CSV ---
         if (exportFormat === 'csv') {
-            handleExportCsv(exportGuests); // Panggil fungsi CSV
+            setProcessingMessage(`Menyusun file CSV untuk ${exportGuests.length.toLocaleString('id-ID')} tamu...`);
+            handleExportCsv(exportGuests);
             setIsProcessing(false);
             setIsSuccess(true);
             setTimeout(handleClose, 2000);
-            return; // Hentikan eksekusi lebih lanjut
+            return;
         }
         
         if (exportFormat === 'pdf') {
@@ -189,55 +236,103 @@ export default function ExportGuestbookModal({ isOpen, onClose, guests, onFetchA
             }));
 
             let tanggalFilterText = "Semua Periode";
+            let filenamePart = "Semua_Periode";
             if (activeFilters) {
                 if (activeFilters.startDate && activeFilters.endDate) {
                     const start = new Date(activeFilters.startDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
                     const end = new Date(activeFilters.endDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
                     tanggalFilterText = `${start} - ${end}`;
+                    filenamePart = `${activeFilters.startDate}_sampai_${activeFilters.endDate}`;
                 } else if (activeFilters.month && activeFilters.year) {
                     const monthName = new Date(0, activeFilters.month - 1).toLocaleDateString('id-ID', { month: 'long' });
                     tanggalFilterText = `${monthName} ${activeFilters.year}`;
+                    filenamePart = `${monthName}_${activeFilters.year}`;
                 } else if (activeFilters.year) {
                     tanggalFilterText = `Tahun ${activeFilters.year}`;
+                    filenamePart = `Tahun_${activeFilters.year}`;
                 } else if (activeFilters.month) {
                     const monthName = new Date(0, activeFilters.month - 1).toLocaleDateString('id-ID', { month: 'long' });
                     tanggalFilterText = `Bulan ${monthName}`;
+                    filenamePart = `Bulan_${monthName}`;
                 }
             }
-            
-            try {
-                const response = await fetch('/api/generate-pdf', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
+
+            const alamat = "Jl. Sei Batu Gingging Ps. X No.12, Merdeka, Kec. Medan Baru, Kota Medan, Sumatera Utara 20153";
+            const pdfFilename = `Laporan_Buku_Tamu_${filenamePart.replace(/ /g, '_')}.pdf`;
+
+            let pdfBlob = null;
+
+            // Proteksi proaktif: jika data > batas aman serverless Vercel, langsung proses di client
+            if (mappedGuests.length > SERVER_PDF_MAX_ROWS) {
+                setProcessingMessage(
+                    `Data berjumlah ${mappedGuests.length.toLocaleString('id-ID')} tamu. Membuat PDF langsung di perangkat Anda agar tidak timeout...`
+                );
+                try {
+                    pdfBlob = await generatePdfOnClient({
                         dataTamu: mappedGuests,
                         tanggalFilter: tanggalFilterText,
-                        pdfOrientation: pdfOrientation,
-                        alamat: "Jl. Sei Batu Gingging Ps. X No.12, Merdeka, Kec. Medan Baru, Kota Medan, Sumatera Utara 20153",
-                        activeFilters: activeFilters,
-                    }),
-                });
-
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.message || `Gagal membuat PDF: ${response.statusText}`);
+                        alamat,
+                        orientation: pdfOrientation,
+                    });
+                } catch (clientError) {
+                    console.error("Gagal membuat PDF di client:", clientError);
+                    setExportError(`Gagal membuat PDF di perangkat Anda: ${clientError.message}`);
+                    setIsProcessing(false);
+                    return;
                 }
-                
-                setIsProcessing(false);
-                setIsSuccess(true);
+            } else {
+                // Coba server terlebih dahulu dengan batas waktu sebelum timeout Vercel
+                setProcessingMessage(`Membuat PDF untuk ${mappedGuests.length.toLocaleString('id-ID')} tamu...`);
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), SERVER_PDF_TIMEOUT_MS);
 
-                const blob = await response.blob();
-                const url = window.URL.createObjectURL(blob);
-                window.open(url, '_blank');
-                
-                setTimeout(() => window.URL.revokeObjectURL(url), 100);
-                setTimeout(handleClose, 2000);
+                try {
+                    const response = await fetch('/api/generate-pdf', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        signal: controller.signal,
+                        body: JSON.stringify({
+                            dataTamu: mappedGuests,
+                            tanggalFilter: tanggalFilterText,
+                            pdfOrientation: pdfOrientation,
+                            alamat,
+                            activeFilters: activeFilters,
+                        }),
+                    });
 
-            } catch (error) {
-                console.error("Error exporting PDF:", error);
-                alert(`Terjadi kesalahan: ${error.message}`);
-                setIsProcessing(false);
+                    clearTimeout(timeoutId);
+
+                    if (!response.ok) {
+                        const errorData = await response.json().catch(() => ({}));
+                        throw new Error(errorData.message || `Server merespons status ${response.status}`);
+                    }
+
+                    pdfBlob = await response.blob();
+                } catch (serverError) {
+                    clearTimeout(timeoutId);
+                    console.warn("Server PDF gagal atau mendekati timeout, beralih ke pemrosesan client:", serverError);
+                    setProcessingMessage("Server sibuk atau timeout. Mengalihkan pembuatan PDF ke perangkat Anda...");
+
+                    try {
+                        pdfBlob = await generatePdfOnClient({
+                            dataTamu: mappedGuests,
+                            tanggalFilter: tanggalFilterText,
+                            alamat,
+                            orientation: pdfOrientation,
+                        });
+                    } catch (clientError) {
+                        console.error("Fallback PDF client gagal:", clientError);
+                        setExportError(`Gagal membuat PDF: ${clientError.message}`);
+                        setIsProcessing(false);
+                        return;
+                    }
+                }
             }
+
+            downloadBlob(pdfBlob, pdfFilename);
+            setIsProcessing(false);
+            setIsSuccess(true);
+            setTimeout(handleClose, 2000);
         }
     };
 
@@ -398,7 +493,12 @@ export default function ExportGuestbookModal({ isOpen, onClose, guests, onFetchA
 
                                 </div>
                                 {/* Tombol Aksi Step 2 */}
-                                <div className="mt-8">
+                                {exportError && (
+                                    <div role="alert" className="mt-4 p-3 rounded-lg bg-red-50 border border-red-300 text-xs text-red-900">
+                                        {exportError}
+                                    </div>
+                                )}
+                                <div className="mt-6">
                                     <button onClick={handleExport} className="w-full bg-indigo-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-indigo-700 transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
                                         Konfirmasi & Ekspor ke .{exportFormat.toUpperCase()}
                                     </button>
@@ -406,16 +506,16 @@ export default function ExportGuestbookModal({ isOpen, onClose, guests, onFetchA
                             </div>
 
                             {/* State: Processing */}
-                            <div className={`absolute inset-0 flex flex-col items-center justify-center transition-opacity duration-300 ${isProcessing ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+                            <div className={`absolute inset-0 flex flex-col items-center justify-center text-center px-4 transition-opacity duration-300 ${isProcessing ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
                                 <IconLoader />
-                                <p className="mt-4 text-gray-600 font-semibold">Sedang menyiapkan file Anda...</p>
+                                <p className="mt-4 text-gray-700 font-semibold">{processingMessage}</p>
                             </div>
 
                             {/* State: Success */}
-                            <div className={`absolute inset-0 flex flex-col items-center justify-center transition-opacity duration-300 ${isSuccess ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+                            <div className={`absolute inset-0 flex flex-col items-center justify-center text-center px-4 transition-opacity duration-300 ${isSuccess ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
                                 <IconCheckCircle />
                                 <p className="mt-4 text-gray-700 font-semibold text-lg">File Anda berhasil dibuat!</p>
-                                <p className="text-gray-500">File akan terbuka di tab baru.</p>
+                                <p className="text-gray-500">File telah diunduh langsung ke perangkat Anda.</p>
                             </div>
                         </div>
                     </div>

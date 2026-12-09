@@ -11,16 +11,12 @@ export default function FilterPanel({
     month,
     year,
     onMonthChange,
-    onYearChange
+    onYearChange,
 }) {
-
-    // Handler untuk input tanggal
     const handleDateInputChange = (value, type) => {
-        // Saat salah satu input tanggal diisi, kosongkan field bulan dan tahun
         onMonthChange('');
         onYearChange('');
 
-        // Panggil handler asli dari parent component
         if (type === 'start') {
             onStartDateChange(value);
         } else {
@@ -28,13 +24,10 @@ export default function FilterPanel({
         }
     };
 
-    // Handler untuk select bulan/tahun
     const handleSelectChange = (value, type) => {
-        // Saat salah satu select diubah, kosongkan field rentang tanggal
         onStartDateChange('');
         onEndDateChange('');
-        
-        // Panggil handler asli dari parent component
+
         if (type === 'month') {
             onMonthChange(value);
         } else {
@@ -43,40 +36,98 @@ export default function FilterPanel({
     };
 
     return (
-        <div className={`transition-all duration-500 ease-in-out overflow-hidden ${isVisible ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'}`}>
-            <div className="border border-gray-200 rounded-lg p-4 mt-2">
-                <div className="flex flex-col gap-4">
+        <div
+            id="guest-filter-panel"
+            className={`absolute right-0 top-full z-30 w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] sm:w-[42rem] ${isVisible ? 'block' : 'hidden'}`}
+        >
+            <section className="mt-2 rounded-2xl !bg-white border-2 border-slate-300 p-4 sm:p-5 shadow-[0_12px_28px_rgba(15,23,42,0.10)]">
+                <div className="mb-5">
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Rentang Tanggal</label>
-                        <div className="flex items-center gap-2">
-                            {/* Gunakan handler baru */}
-                            <input type="date" value={startDate} onChange={(e) => handleDateInputChange(e.target.value, 'start')} className="w-full px-3 py-2 border bg-white border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-gray-500 text-sm"/>
-                            <span className="text-gray-500">-</span>
-                            <input type="date" value={endDate} onChange={(e) => handleDateInputChange(e.target.value, 'end')} className="w-full px-3 py-2 border bg-white border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-gray-500 text-sm"/>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Spesifik Bulan & Tahun</label>
-                        <div className="flex items-center gap-2">
-                            {/* Gunakan handler baru */}
-                            <select value={month} onChange={(e) => handleSelectChange(e.target.value, 'month')} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 bg-white text-gray-500 text-sm">
-                                <option value="">Bulan</option>
-                                {[...Array(12)].map((_, i) => <option key={i} value={i+1}>{new Date(0, i).toLocaleString('id-ID', { month: 'long' })}</option>)}
-                            </select>
-                            <select value={year} onChange={(e) => handleSelectChange(e.target.value, 'year')} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 bg-white text-gray-500 text-sm">
-                                <option value="">Tahun</option>
-                                {[...Array(5)].map((_, i) => <option key={i} value={new Date().getFullYear() - i}>{new Date().getFullYear() - i}</option>)}
-                            </select>
-                        </div>
-                    </div>
-
-                    <div className="flex justify-end gap-3 mt-2">
-                        <button onClick={onClose} className="bg-gray-200 text-gray-800 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300 transition duration-300">Batal</button>
-                        <button onClick={onApply} className="bg-emerald-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-emerald-700 transition duration-300">Terapkan Filter</button>
+                        <h2 className="text-sm font-semibold text-[#141416]">Saring data buku tamu</h2>
+                        <p className="text-xs text-slate-500 mt-1">Pilih salah satu metode filter di bawah ini.</p>
                     </div>
                 </div>
-            </div>
+
+                <div className="grid grid-cols-1 gap-5">
+                    <fieldset className="min-w-0">
+                        <legend className="text-xs font-semibold text-slate-700">Rentang tanggal</legend>
+                        <p className="text-xs text-slate-500 mt-1">Tampilkan kunjungan dari tanggal awal hingga tanggal akhir.</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                            <label className="min-w-0">
+                                <span className="block text-[11px] font-medium text-slate-500 mb-1.5">Dari tanggal</span>
+                                <input
+                                    type="date"
+                                    value={startDate}
+                                    onChange={(e) => handleDateInputChange(e.target.value, 'start')}
+                                    className="w-full min-h-[42px] px-3 bg-[#F8FAFC] border border-slate-300 rounded-xl text-sm text-[#141416] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#141416]/15 focus:border-[#141416]"
+                                />
+                            </label>
+                            <label className="min-w-0">
+                                <span className="block text-[11px] font-medium text-slate-500 mb-1.5">Sampai tanggal</span>
+                                <input
+                                    type="date"
+                                    value={endDate}
+                                    onChange={(e) => handleDateInputChange(e.target.value, 'end')}
+                                    className="w-full min-h-[42px] px-3 bg-[#F8FAFC] border border-slate-300 rounded-xl text-sm text-[#141416] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#141416]/15 focus:border-[#141416]"
+                                />
+                            </label>
+                        </div>
+                    </fieldset>
+
+                    <fieldset className="min-w-0 pt-5 border-t border-slate-100">
+                        <legend className="text-xs font-semibold text-slate-700">Spesifik bulan dan tahun</legend>
+                        <p className="text-xs text-slate-500 mt-1">Gunakan untuk menampilkan data dalam periode bulanan.</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                            <label className="min-w-0">
+                                <span className="block text-[11px] font-medium text-slate-500 mb-1.5">Bulan</span>
+                                <select
+                                    value={month}
+                                    onChange={(e) => handleSelectChange(e.target.value, 'month')}
+                                    className="w-full min-h-[42px] px-3 bg-[#F8FAFC] border border-slate-300 rounded-xl text-sm text-[#141416] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#141416]/15 focus:border-[#141416]"
+                                >
+                                    <option value="">Pilih bulan</option>
+                                    {[...Array(12)].map((_, i) => (
+                                        <option key={i} value={i + 1}>
+                                            {new Date(0, i).toLocaleString('id-ID', { month: 'long' })}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <label className="min-w-0">
+                                <span className="block text-[11px] font-medium text-slate-500 mb-1.5">Tahun</span>
+                                <select
+                                    value={year}
+                                    onChange={(e) => handleSelectChange(e.target.value, 'year')}
+                                    className="w-full min-h-[42px] px-3 bg-[#F8FAFC] border border-slate-300 rounded-xl text-sm text-[#141416] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#141416]/15 focus:border-[#141416]"
+                                >
+                                    <option value="">Pilih tahun</option>
+                                    {[...Array(5)].map((_, i) => {
+                                        const optionYear = new Date().getFullYear() - i;
+                                        return <option key={optionYear} value={optionYear}>{optionYear}</option>;
+                                    })}
+                                </select>
+                            </label>
+                        </div>
+                    </fieldset>
+                </div>
+
+                <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 mt-5 pt-4 border-t border-slate-100">
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="min-h-[42px] px-4 rounded-xl bg-[#F4F5F7] text-xs font-semibold text-[#141416] hover:bg-slate-200/70 transition-colors"
+                    >
+                        Batal
+                    </button>
+                    <button
+                        type="button"
+                        onClick={onApply}
+                        className="min-h-[42px] px-4 rounded-xl bg-[#141416] text-white text-xs font-semibold hover:bg-slate-800 transition-colors"
+                    >
+                        Terapkan Filter
+                    </button>
+                </div>
+            </section>
         </div>
     );
 }

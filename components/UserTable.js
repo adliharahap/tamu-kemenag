@@ -2,87 +2,144 @@ import React from "react";
 import { DeleteIcon, EditIcon } from "./Icons";
 
 export default function UserTable({ users, formatDate, handleUpdateUser, handleOpenDeleteUserModal }) {
-    // 1. Filter pengguna untuk only menampilkan yang statusnya 'verified'
-    const verifiedUsers = users.filter(user => user.status.toLowerCase() === 'verified');
+  const verifiedUsers = users.filter((user) => user.status?.toLowerCase() === "verified");
 
-    // --- FUNGSI DIPERBARUI UNTUK 4 ROLE ---
-    const getRoleBadge = (role) => {
-        // Kita gunakan switch case agar lebih mudah dibaca
-        switch (role.toLowerCase()) {
-            case 'owner':
-                return 'bg-amber-100 text-amber-800'; // Emas
-            case 'admin':
-                return 'bg-blue-100 text-blue-800'; // Biru (sesuai permintaan)
-            case 'pegawai':
-                return 'bg-red-100 text-red-800'; // Hijau
-            case 'user':
-                return 'bg-gray-100 text-gray-800'; // Abu-abu
-            default:
-                // Default jika role tidak dikenal
-                return 'bg-gray-100 text-gray-800';
-        }
-    };
-    // --- BATAS AKHIR PERUBAHAN ---
+  const getRoleBadge = (role) => {
+    switch ((role || "").toLowerCase()) {
+      case "owner":
+        return "bg-amber-50 text-amber-700 border border-amber-200/60";
+      case "admin":
+        return "bg-blue-50 text-blue-700 border border-blue-200/60";
+      case "pegawai":
+        return "bg-emerald-50 text-emerald-700 border border-emerald-200/60";
+      default:
+        return "bg-slate-100 text-slate-700 border border-slate-200/60";
+    }
+  };
 
-    const getStatusBadge = (status) => {
-        // Karena sudah difilter, statusnya pasti verified, tapi fungsi ini tetap berguna jika filter dihilangkan
-        return status.toLowerCase() === 'verified' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800';
-    };
-
+  if (verifiedUsers.length === 0) {
     return (
-        <div className="overflow-x-auto">
-            <table className="min-w-full rounded-sm divide-y divide-gray-200 shadow-md border border-slate-200">
-                <thead className="bg-indigo-700">
-                    <tr>
-                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Nama Lengkap</th>
-                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Role</th>
-                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Status</th>
-                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Tanggal Pendaftaran</th>
-                        <th scope="col" className="px-6 py-3 text-center text-xs font-medium text-white uppercase tracking-wider">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody className="bg-white divide-y divide-gray-200">
-                    {/* 2. Cek apakah ada pengguna terverifikasi */}
-                    {verifiedUsers.length > 0 ? (
-                        verifiedUsers.map((user) => (
-                            <tr key={user.uid} className="hover:bg-gray-50 transition">
-                                <td className="px-6 py-4 whitespace-nowrap">
-                                    <div className="text-sm font-medium text-gray-900">{user.name}</div>
-                                    {/* Email sudah ditampilkan dengan benar di sini */}
-                                    <div className="text-sm text-gray-500">{user.email}</div>
-                                </td>
-                                <td className="px-6 py-4 whitespace-nowrap">
-                                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getRoleBadge(user.role)}`}>
-                                        {user.role}
-                                    </span>
-                                </td>
-                                <td className="px-6 py-4 whitespace-nowrap">
-                                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusBadge(user.status)}`}>
-                                        {user.status}
-                                    </span>
-                                </td>
-                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                    {/* 3. Gunakan properti `registeredAt` sesuai data baru */}
-                                    {formatDate(user.registeredAt)}
-                                </td>
-                                <td className="px-6 py-4 whitespace-nowrap text-center text-sm font-medium">
-                                    <div className="flex items-center justify-center space-x-3">
-                                        <button onClick={() => handleUpdateUser(user)} className="text-gray-400 hover:text-blue-600 transition" aria-label="Edit user"><EditIcon className="h-5 w-5" /></button>
-                                        <button onClick={() => handleOpenDeleteUserModal(user.id)} className="text-gray-400 hover:text-red-600 transition" aria-label="Delete user"><DeleteIcon className="h-5 w-5" /></button>
-                                    </div>
-                                </td>
-                            </tr>
-                        ))
-                    ) : (
-                        // 4. Tampilkan pesan jika tidak ada pengguna terverifikasi
-                        <tr>
-                            <td colSpan="5" className="px-6 py-4 text-center text-sm text-gray-500">
-                                Data user terverifikasi tidak ditemukan
-                            </td>
-                        </tr>
-                    )}
-                </tbody>
-            </table>
-        </div>
-    )
+      <div className="bg-white rounded-2xl border border-slate-200/70 p-8 text-center text-sm text-slate-500">
+        Data pengguna terverifikasi tidak ditemukan.
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden">
+      {/* Tampilan kartu mobile */}
+      <div className="md:hidden divide-y divide-slate-100">
+        {verifiedUsers.map((user) => {
+          const initial = (user.name || "U").charAt(0).toUpperCase();
+          return (
+            <div key={user.uid || user.id} className="p-4 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="h-9 w-9 rounded-xl bg-[#F4F5F7] text-[#141416] text-xs font-bold flex items-center justify-center shrink-0">
+                  {initial}
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-[#141416] truncate">{user.name}</p>
+                  <p className="text-xs text-slate-500 truncate">{user.email}</p>
+                  <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                    <span className={`px-2 py-0.5 text-[11px] font-semibold rounded-md ${getRoleBadge(user.role)}`}>
+                      {user.role}
+                    </span>
+                    <span className="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                      {user.status}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleUpdateUser(user)}
+                  aria-label={`Edit ${user.name}`}
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50/60 transition-colors"
+                >
+                  <EditIcon className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleOpenDeleteUserModal(user.id)}
+                  aria-label={`Hapus ${user.name}`}
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50/60 transition-colors"
+                >
+                  <DeleteIcon className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Tampilan tabel desktop */}
+      <div className="hidden md:block overflow-x-auto">
+        <table className="min-w-full border-collapse">
+          <thead>
+            <tr className="border-b border-slate-200/80 bg-[#F8FAFC]">
+              <th className="px-5 py-3.5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Pengguna</th>
+              <th className="px-4 py-3.5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Role</th>
+              <th className="px-4 py-3.5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Status</th>
+              <th className="px-4 py-3.5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Tanggal Daftar</th>
+              <th className="px-5 py-3.5 text-right text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Aksi</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {verifiedUsers.map((user) => {
+              const initial = (user.name || "U").charAt(0).toUpperCase();
+              return (
+                <tr key={user.uid || user.id} className="hover:bg-[#F8FAFC] transition-colors">
+                  <td className="px-5 py-3.5 whitespace-nowrap">
+                    <div className="flex items-center gap-3">
+                      <span className="h-9 w-9 rounded-xl bg-[#F4F5F7] text-[#141416] text-xs font-bold flex items-center justify-center shrink-0">
+                        {initial}
+                      </span>
+                      <div>
+                        <div className="text-sm font-semibold text-[#141416]">{user.name}</div>
+                        <div className="text-xs text-slate-500">{user.email}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3.5 whitespace-nowrap">
+                    <span className={`px-2.5 py-1 inline-flex text-xs font-semibold rounded-md ${getRoleBadge(user.role)}`}>
+                      {user.role}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3.5 whitespace-nowrap">
+                    <span className="px-2.5 py-1 inline-flex text-xs font-semibold rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                      {user.status}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3.5 whitespace-nowrap text-xs text-slate-500 tabular-nums">
+                    {formatDate(user.registeredAt)}
+                  </td>
+                  <td className="px-5 py-3.5 whitespace-nowrap text-right">
+                    <div className="inline-flex items-center justify-end gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateUser(user)}
+                        aria-label="Edit user"
+                        className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50/60 transition-colors"
+                      >
+                        <EditIcon className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenDeleteUserModal(user.id)}
+                        aria-label="Delete user"
+                        className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-red-600 hover:border-red-200 hover:bg-red-50/60 transition-colors"
+                      >
+                        <DeleteIcon className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
 }

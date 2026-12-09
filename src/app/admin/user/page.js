@@ -269,119 +269,172 @@ export default function UserManagementPage() {
     }
 
     return (
-        <div className="min-h-screen flex">
-            <div className="bg-slate-50 rounded-xl shadow-md overflow-hidden flex-1">
-                <div className="p-6 sm:p-8">
-                    {/* --- HEADER --- */}
-                    <div className="flex flex-col sm:flex-row justify-between sm:items-center mb-8">
-                        <div>
-                            <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Management Pengguna</h1>
-                            <p className="text-gray-500 mt-1">Kementerian Agama Kota Medan</p>
-                        </div>
-                        <div className="text-sm sm:text-base text-black bg-gray-300 px-4 py-2 rounded-lg text-center mt-4 sm:mt-0">{currentDate}</div>
-                    </div>
+        <div className="space-y-5">
+            {/* Header & ringkasan jumlah pengguna */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#141416]">
+                        Manajemen Pengguna
+                    </h1>
+                    <p className="text-sm text-slate-500 mt-0.5">
+                        Kementerian Agama Kota Medan • {currentDate}
+                    </p>
+                </div>
+            </div>
 
-                    {/* --- SEARCH & FILTER CONTROLS --- */}
-                    <div className="mb-4 flex flex-col sm:flex-row items-center gap-4">
-                        <div className="relative w-full sm:flex-1 sm:w-auto">
-                            <input type="text" placeholder="Cari nama atau email" value={filterSearch} onChange={(e) => setFilterSearch(e.target.value)} className="w-full sm:max-w-[400px] pl-10 pr-4 py-2 border border-gray-600 rounded-lg text-slate-900 focus:border-gray-900 placeholder:text-slate-500 bg-white"/>
-                            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-900" />
-                        </div>
-                        <div className="w-full sm:w-auto">
-                            {!isFilterVisible && (
-                                <button onClick={() => setIsFilterVisible(true)} className="flex items-center justify-center w-full bg-indigo-700 text-white border border-indigo-500 font-semibold py-2 px-4 rounded-lg hover:bg-indigo-600 transition duration-300">
-                                    <FilterIcon className="h-5 w-5 mr-2" />
-                                    Tambah Filter Data
-                                </button>
-                            )}
-                        </div>
-                    </div>
-                    
-                    {activeFilters && (
-                        <div className="mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-blue-100 border-l-4 border-blue-500 text-blue-800 p-4 rounded-lg shadow-sm">
-                            <div className="flex items-center">
-                                <FilterIcon className="h-5 w-5 mr-3 flex-shrink-0" />
-                                <p className="text-sm">
-                                    <span className="font-bold">Filter Aktif:</span> {filterMessage}
-                                </p>
-                            </div>
-                            <div className="flex items-center gap-3 flex-shrink-0 self-end sm:self-center">
-                                <button onClick={() => setIsFilterVisible(true)} className="text-sm font-semibold text-blue-700 hover:text-blue-900 transition-colors">
-                                    Ubah
-                                </button>
-                                <button onClick={handleResetFilters} className="text-sm font-semibold bg-blue-200 text-blue-800 px-3 py-1 rounded-md hover:bg-blue-300 transition-colors">
-                                    Hapus Filter
-                                </button>
-                            </div>
-                        </div>
-                    )}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="bg-white rounded-2xl p-5 border border-slate-200/70">
+                    <p className="text-xs font-medium text-slate-500">Total Akun Terdaftar</p>
+                    <p className="text-2xl font-bold text-[#141416] mt-1 tabular-nums">{allUsers.length}</p>
+                </div>
+                <div className="bg-white rounded-2xl p-5 border border-slate-200/70">
+                    <p className="text-xs font-medium text-slate-500">Sudah Terverifikasi</p>
+                    <p className="text-2xl font-bold text-emerald-600 mt-1 tabular-nums">{verifiedUsers.length}</p>
+                </div>
+                <div className="bg-white rounded-2xl p-5 border border-slate-200/70">
+                    <p className="text-xs font-medium text-slate-500">Menunggu Verifikasi</p>
+                    <p className="text-2xl font-bold text-amber-600 mt-1 tabular-nums">{unverifiedUsers.length}</p>
+                </div>
+            </div>
 
-                    <FilterPanel isVisible={isFilterVisible} onClose={() => setIsFilterVisible(false)} onApply={handleApplyFilters} startDate={filterStartDate} onStartDateChange={setFilterStartDate} endDate={filterEndDate} onEndDateChange={setFilterEndDate} month={filterMonth} onMonthChange={setFilterMonth} year={filterYear} onYearChange={setFilterYear}/>
-
-                    {/* --- VERIFIED USERS TABLE --- */}
-                    <h2 className="text-xl font-bold text-gray-800 mb-4 mt-10">Pengguna Terverifikasi</h2>
-                    <UserTable
-                        users={currentUsers}
-                        formatDate={formatDate}
-                        handleUpdateUser={handleOpenEditUserModal}
-                        handleOpenDeleteUserModal={handleOpenDeleteUserModal}
+            {/* Pencarian & filter */}
+            <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="relative w-full sm:max-w-sm">
+                    <input
+                        type="text"
+                        placeholder="Cari nama atau email..."
+                        value={filterSearch}
+                        onChange={(e) => setFilterSearch(e.target.value)}
+                        className="w-full min-h-[44px] pl-10 pr-4 py-2 bg-[#F4F5F7] border border-slate-200 rounded-xl text-sm text-[#141416] placeholder:text-slate-500 focus:outline-none focus:bg-white focus:border-[#141416] transition-colors"
                     />
-                    <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-                        <div className="flex items-center gap-4">
-                            <div className="text-sm text-gray-600">Menampilkan <span className="font-medium">{filteredVerifiedUsers.length > 0 ? indexOfFirstUser + 1 : 0}</span> - <span className="font-medium">{Math.min(indexOfLastUser, filteredVerifiedUsers.length)}</span> dari <span className="font-medium">{filteredVerifiedUsers.length}</span> hasil</div>
-                        </div>
-                        <Pagination currentPage={currentPage} totalPages={totalPages} onNext={handleNextPage} onPrev={handlePrevPage} />
+                    <SearchIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+                </div>
+                {!isFilterVisible && (
+                    <button
+                        type="button"
+                        onClick={() => setIsFilterVisible(true)}
+                        className="min-h-[44px] inline-flex items-center justify-center gap-2 bg-[#F4F5F7] hover:bg-slate-200/70 text-[#141416] text-xs font-semibold px-4 py-2 rounded-xl transition-colors"
+                    >
+                        <FilterIcon className="h-4 w-4" />
+                        <span>Filter Data</span>
+                    </button>
+                )}
+            </div>
+
+            {activeFilters && (
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-blue-50 border border-blue-200 text-blue-900 p-4 rounded-2xl">
+                    <div className="flex items-center gap-2.5">
+                        <FilterIcon className="h-4 w-4 text-blue-600 shrink-0" />
+                        <p className="text-xs sm:text-sm">
+                            <span className="font-semibold">Filter Aktif:</span> {filterMessage}
+                        </p>
+                    </div>
+                    <div className="flex items-center gap-2 self-end sm:self-center">
+                        <button onClick={() => setIsFilterVisible(true)} className="text-xs font-semibold text-blue-700 hover:text-blue-900 px-3 py-1.5 rounded-lg">
+                            Ubah
+                        </button>
+                        <button onClick={handleResetFilters} className="text-xs font-semibold bg-blue-100 text-blue-800 px-3 py-1.5 rounded-lg hover:bg-blue-200">
+                            Hapus Filter
+                        </button>
                     </div>
                 </div>
+            )}
 
-                <div className="mb-5 border-t border-gray-200"></div>
+            <FilterPanel isVisible={isFilterVisible} onClose={() => setIsFilterVisible(false)} onApply={handleApplyFilters} startDate={filterStartDate} onStartDateChange={setFilterStartDate} endDate={filterEndDate} onEndDateChange={setFilterEndDate} month={filterMonth} onMonthChange={setFilterMonth} year={filterYear} onYearChange={setFilterYear}/>
 
-                {/* --- UNVERIFIED USERS TABLE --- */}
-                <div className='px-6 pb-8 sm:px-8'>
-                    <h2 className="text-xl font-bold text-gray-800 mb-4">Pengguna Belum Terverifikasi</h2>
-                    <div className="overflow-x-auto">
-                        <table className="min-w-full divide-y divide-gray-200">
-                            <thead className="bg-indigo-700">
-                                <tr>
-                                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Nama Lengkap</th>
-                                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Status</th>
-                                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-white uppercase tracking-wider">Tanggal Pendaftaran</th>
-                                    <th scope="col" className="px-6 py-3 text-center text-xs font-medium text-white uppercase tracking-wider">Aksi</th>
+            {/* Pengguna terverifikasi */}
+            <div className="space-y-3">
+                <h2 className="text-base font-semibold text-[#141416]">Pengguna Terverifikasi</h2>
+                <UserTable
+                    users={currentUsers}
+                    formatDate={formatDate}
+                    handleUpdateUser={handleOpenEditUserModal}
+                    handleOpenDeleteUserModal={handleOpenDeleteUserModal}
+                />
+                <div className="bg-white rounded-2xl px-5 py-4 border border-slate-200/70 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div className="text-xs text-slate-500 tabular-nums">
+                        Menampilkan <span className="font-semibold text-[#141416]">{filteredVerifiedUsers.length > 0 ? indexOfFirstUser + 1 : 0}</span> - <span className="font-semibold text-[#141416]">{Math.min(indexOfLastUser, filteredVerifiedUsers.length)}</span> dari <span className="font-semibold text-[#141416]">{filteredVerifiedUsers.length}</span> hasil
+                    </div>
+                    <Pagination currentPage={currentPage} totalPages={totalPages} onNext={handleNextPage} onPrev={handlePrevPage} />
+                </div>
+            </div>
+
+            {/* Pengguna belum terverifikasi */}
+            <div className="space-y-3 pt-2">
+                <h2 className="text-base font-semibold text-[#141416]">Menunggu Verifikasi</h2>
+                <div className="bg-white rounded-2xl border border-slate-200/70 overflow-hidden">
+                    <div className="md:hidden divide-y divide-slate-100">
+                        {currentUnverifiedUsers.length > 0 ? currentUnverifiedUsers.map((user) => (
+                            <div key={user.id} className="p-4 flex items-center justify-between gap-3">
+                                <div className="min-w-0">
+                                    <p className="text-sm font-semibold text-[#141416] truncate">{user.name}</p>
+                                    <p className="text-xs text-slate-500 truncate">{user.email}</p>
+                                    <span className="mt-2 inline-flex px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-amber-50 text-amber-700">
+                                        {user.status}
+                                    </span>
+                                </div>
+                                <div className="flex items-center gap-1 shrink-0">
+                                    <button onClick={() => handleOpenVerifUserModal(user.id)} aria-label="Terima pengguna" className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition-colors">
+                                        <CheckCircleIcon className="h-5 w-5" />
+                                    </button>
+                                    <button onClick={() => handleDeleteUser(user.id)} aria-label="Hapus pengguna" className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors">
+                                        <DeleteIcon className="h-5 w-5" />
+                                    </button>
+                                </div>
+                            </div>
+                        )) : (
+                            <div className="p-6 text-center text-sm text-slate-500">Tidak ada pengguna yang menunggu verifikasi.</div>
+                        )}
+                    </div>
+
+                    <div className="hidden md:block overflow-x-auto">
+                        <table className="min-w-full">
+                            <thead>
+                                <tr className="border-b border-slate-100 bg-[#F4F5F7]/60">
+                                    <th scope="col" className="px-5 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Nama Lengkap</th>
+                                    <th scope="col" className="px-5 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
+                                    <th scope="col" className="px-5 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Tanggal Pendaftaran</th>
+                                    <th scope="col" className="px-5 py-3.5 text-center text-xs font-semibold text-slate-500 uppercase tracking-wider">Aksi</th>
                                 </tr>
                             </thead>
-                            <tbody className="bg-white divide-y divide-gray-200">
+                            <tbody className="divide-y divide-slate-100">
                                 {currentUnverifiedUsers.length > 0 ? currentUnverifiedUsers.map((user) => (
-                                    <tr key={user.id} className="hover:bg-gray-50 transition">
-                                        <td className="px-6 py-4 whitespace-nowrap"><div className="text-sm font-medium text-gray-900">{user.name}</div><div className="text-sm text-gray-500">{user.email}</div></td>
-                                        <td className="px-6 py-4 whitespace-nowrap"><span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-200 text-red-500">{user.status}</span></td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{formatDate(user.registeredAt)}</td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-center text-sm font-medium">
-                                            <div className="flex items-center justify-center space-x-3">
-                                                <button onClick={() => handleOpenVerifUserModal(user.id)} className="text-gray-400 hover:text-green-600 transition" aria-label="Accept user"><CheckCircleIcon className="h-5 w-5" /></button>
-                                                <button onClick={() => handleDeleteUser(user.id)} className="text-gray-400 hover:text-red-600 transition" aria-label="Delete user"><DeleteIcon className="h-5 w-5" /></button>
+                                    <tr key={user.id} className="hover:bg-slate-50/80 transition-colors">
+                                        <td className="px-5 py-3.5 whitespace-nowrap">
+                                            <div className="text-sm font-semibold text-[#141416]">{user.name}</div>
+                                            <div className="text-xs text-slate-500">{user.email}</div>
+                                        </td>
+                                        <td className="px-5 py-3.5 whitespace-nowrap">
+                                            <span className="px-2.5 py-1 inline-flex text-xs font-semibold rounded-full bg-amber-50 text-amber-700">{user.status}</span>
+                                        </td>
+                                        <td className="px-5 py-3.5 whitespace-nowrap text-xs text-slate-500">{formatDate(user.registeredAt)}</td>
+                                        <td className="px-5 py-3.5 whitespace-nowrap text-center">
+                                            <div className="inline-flex items-center justify-center gap-1">
+                                                <button onClick={() => handleOpenVerifUserModal(user.id)} className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition-colors" aria-label="Accept user"><CheckCircleIcon className="h-5 w-5" /></button>
+                                                <button onClick={() => handleDeleteUser(user.id)} className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors" aria-label="Delete user"><DeleteIcon className="h-5 w-5" /></button>
                                             </div>
                                         </td>
                                     </tr>
                                 )) : (
-                                    <tr><td colSpan="4" className="px-6 py-4 text-center text-gray-500">Tidak ada pengguna yang belum terverifikasi.</td></tr>
+                                    <tr><td colSpan="4" className="px-5 py-6 text-center text-sm text-slate-500">Tidak ada pengguna yang menunggu verifikasi.</td></tr>
                                 )}
                             </tbody>
                         </table>
                     </div>
-                    <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-                        <div className="flex items-center gap-4">
-                            <div className="text-sm text-gray-600">Menampilkan <span className="font-medium">{filteredUnverifiedUsers.length > 0 ? indexOfFirstUnverifiedUser + 1 : 0}</span> - <span className="font-medium">{Math.min(indexOfLastUnverifiedUser, filteredUnverifiedUsers.length)}</span> dari <span className="font-medium">{filteredUnverifiedUsers.length}</span> hasil</div>
-                        </div>
-                        <Pagination currentPage={unverifiedCurrentPage} totalPages={totalUnverifiedPages} onNext={handleNextUnverifiedPage} onPrev={handlePrevUnverifiedPage} />
+                </div>
+
+                <div className="bg-white rounded-2xl px-5 py-4 border border-slate-200/70 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div className="text-xs text-slate-500 tabular-nums">
+                        Menampilkan <span className="font-semibold text-[#141416]">{filteredUnverifiedUsers.length > 0 ? indexOfFirstUnverifiedUser + 1 : 0}</span> - <span className="font-semibold text-[#141416]">{Math.min(indexOfLastUnverifiedUser, filteredUnverifiedUsers.length)}</span> dari <span className="font-semibold text-[#141416]">{filteredUnverifiedUsers.length}</span> hasil
                     </div>
+                    <Pagination currentPage={unverifiedCurrentPage} totalPages={totalUnverifiedPages} onNext={handleNextUnverifiedPage} onPrev={handlePrevUnverifiedPage} />
                 </div>
             </div>
 
-            {/* Bagian Modal */}
             <VerifUserModal
                 isOpen={isModalVerifUserOpen}
                 onClose={() => setIsModalVerifUserOpen(false)}
-                onConfirm={() => console.log("Verifying user with ID:", selectedUserId) || (handleVerifyUser(selectedUserId), setIsModalVerifUserOpen(false))}
+                onConfirm={() => { handleVerifyUser(selectedUserId); setIsModalVerifUserOpen(false); }}
             />
 
             <EditUserModal
@@ -394,9 +447,9 @@ export default function UserManagementPage() {
             <DeleteUserModal
                 isOpen={isModalDeleteUserOpen}
                 onClose={() => setIsModalDeleteUserOpen(false)}
-                onConfirm={() => console.log("Deleting user with ID:", selectedUserId) || (handleDeleteUser(selectedUserId), setIsModalDeleteUserOpen(false))}
+                onConfirm={() => { handleDeleteUser(selectedUserId); setIsModalDeleteUserOpen(false); }}
             />
         </div>
-    )
+    );
 }
 
